@@ -236,9 +236,17 @@ private struct ModelManagerView: View {
 }
 
 private struct TranscriptRow: View {
+    @Environment(\.locale) private var locale
     @Binding var segment: TranscriptSegment
     let showSpeaker: Bool
     let play: () -> Void
+
+    private var playbackAccessibilityLabel: Text {
+        if let timestamp = EnCapFormatters.spokenTimestamp(segment.startTimeSeconds, locale: locale) {
+            return Text("Play audio starting at \(timestamp)")
+        }
+        return Text("Play audio from this transcript segment")
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -250,6 +258,7 @@ private struct TranscriptRow: View {
             .disabled(segment.avidCore?.timingStatus == "untimed")
             .frame(width: 84, alignment: .leading)
             .help("Play audio starting at \(EnCapFormatters.timestamp(segment.startTimeSeconds))")
+            .accessibilityLabel(playbackAccessibilityLabel)
             if showSpeaker { TextField("Speaker", text: $segment.speaker).frame(width: 120) }
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Transcript text", text: $segment.text, axis: .vertical).lineLimit(1...5)

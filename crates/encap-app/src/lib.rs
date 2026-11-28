@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::{
     fs,
+    io::{BufWriter, Write},
     path::{Path, PathBuf},
 };
 mod artwork;
@@ -313,22 +314,25 @@ pub fn execute_with_config(
             }
             let project = read_payload(&payload)?;
             encap_core::validate_transcript_export(&project, &output)?;
-            let content = match format {
-                TranscriptFormat::Txt => {
-                    encap_core::render_transcript_text(&project.transcript_segments)
+            match format {
+                TranscriptFormat::Txt => atomic_write_with(&output, |file| {
+                    let mut writer = BufWriter::with_capacity(8 * 1024, file);
+                    encap_core::write_transcript_text(&project.transcript_segments, &mut writer)?;
+                    writer.flush()
+                })?,
+                TranscriptFormat::Srt | TranscriptFormat::Vtt => {
+                    let format = match format {
+                        TranscriptFormat::Srt => "srt",
+                        _ => "vtt",
+                    };
+                    let content = encap_transcript::render_segment_subtitles(
+                        &project.transcript_segments,
+                        format,
+                        cancellation,
+                    )?;
+                    atomic_write(&output, content.as_bytes())?;
                 }
-                TranscriptFormat::Srt => encap_transcript::render_segment_subtitles(
-                    &project.transcript_segments,
-                    "srt",
-                    cancellation,
-                )?,
-                TranscriptFormat::Vtt => encap_transcript::render_segment_subtitles(
-                    &project.transcript_segments,
-                    "vtt",
-                    cancellation,
-                )?,
-            };
-            atomic_write(&output, content.as_bytes())?;
+            }
             json(PathResponse { path: output })
         }
         Operation::ExportCaptions {
@@ -549,6 +553,13 @@ fn migrate_payload(project: &mut ProjectDocument) {
 }
 
 fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
+    atomic_write_with(path, |file| file.write_all(data))
+}
+
+fn atomic_write_with(
+    path: &Path,
+    write: impl FnOnce(&mut fs::File) -> std::io::Result<()>,
+) -> Result<()> {
     let parent = match path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
@@ -562,7 +573,7 @@ fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
             path: path.to_path_buf(),
             source,
         })?;
-    std::io::Write::write_all(&mut temporary, data).map_err(|source| EncapError::Write {
+    write(temporary.as_file_mut()).map_err(|source| EncapError::Write {
         path: path.to_path_buf(),
         source,
     })?;
@@ -611,6 +622,21 @@ fn read_bounded(path: &Path, maximum: u64) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staged_write_failure_leaves_existing_output_and_no_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("transcript.txt");
+        fs::write(&output, b"previous output").unwrap();
+        let error = atomic_write_with(&output, |file| {
+            file.write_all(b"partial output")?;
+            Err(std::io::Error::other("fixture write failure"))
+        })
+        .unwrap_err();
+        assert!(matches!(error, EncapError::Write { path, .. } if path == output));
+        assert_eq!(fs::read(&output).unwrap(), b"previous output");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 
     #[test]
     fn startup_reports_provider_errors_without_hiding_recovery_or_cancellation() {

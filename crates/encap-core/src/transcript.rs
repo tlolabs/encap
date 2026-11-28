@@ -42,22 +42,38 @@ pub fn validate_transcript_export(project: &ProjectDocument, destination: &Path)
     Ok(())
 }
 
+fn transcript_text_parts(segments: &[TranscriptSegment]) -> impl Iterator<Item = &str> {
+    segments
+        .iter()
+        .filter_map(|segment| {
+            let text = segment.text.trim();
+            if text.is_empty() {
+                return None;
+            }
+            let speaker = segment.speaker.trim();
+            let separator = if speaker.is_empty() { "" } else { ": " };
+            Some([speaker, separator, text, "\n"])
+        })
+        .flatten()
+}
+
 pub fn render_transcript_text(segments: &[TranscriptSegment]) -> String {
     let mut output = String::with_capacity(segments.len().checked_mul(48).unwrap_or(0));
-    for segment in segments {
-        let text = segment.text.trim();
-        if text.is_empty() {
-            continue;
-        }
-        let speaker = segment.speaker.trim();
-        if !speaker.is_empty() {
-            output.push_str(speaker);
-            output.push_str(": ");
-        }
-        output.push_str(text);
-        output.push('\n');
+    for part in transcript_text_parts(segments) {
+        output.push_str(part);
     }
     output
+}
+
+/// Write plain text without collecting the entire rendered transcript in memory.
+pub fn write_transcript_text(
+    segments: &[TranscriptSegment],
+    mut output: impl std::io::Write,
+) -> std::io::Result<()> {
+    for part in transcript_text_parts(segments) {
+        output.write_all(part.as_bytes())?;
+    }
+    Ok(())
 }
 
 pub fn render_srt(segments: &[TranscriptSegment]) -> String {
@@ -175,6 +191,9 @@ mod equivalence_tests {
         }
         assert_eq!(render_srt(&segments), reference_srt);
         assert_eq!(render_transcript_text(&segments), reference_text);
+        let mut streamed = Vec::new();
+        write_transcript_text(&segments, &mut streamed).unwrap();
+        assert_eq!(streamed, reference_text.as_bytes());
         assert_eq!(reference_time(59.9996), "00:01:00,000");
         assert_eq!(reference_time(3599.9996), "01:00:00,000");
     }

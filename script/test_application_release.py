@@ -1,10 +1,17 @@
 import copy
-from pathlib import Path
+import tomllib
 import unittest
 import application_release as release
 from core_runtime import obj
 
 class ApplicationReleaseControls(unittest.TestCase):
+    def release_plan_for_current_version(self):
+        plan = obj(release.ROOT / 'runtime/application-qualification.json')
+        with (release.ROOT / 'Cargo.toml').open('rb') as manifest:
+            version = tomllib.load(manifest)['workspace']['package']['version']
+        plan.update(version=version, tag='v' + version, application_revision='a' * 40)
+        return plan
+
     def test_linux_provenance_replaces_gpg_without_weakening_other_targets(self):
         linux=release.required_checks('linux-x86_64')
         mac=release.required_checks('macos-arm64')
@@ -21,18 +28,18 @@ class ApplicationReleaseControls(unittest.TestCase):
             self.assertFalse(release.qualification_only_path(path))
 
     def test_candidate_can_never_publish(self):
-        plan=obj(release.ROOT/'runtime/application-qualification.json');plan['application_revision']='a'*40
+        plan = self.release_plan_for_current_version()
         with self.assertRaisesRegex(ValueError,'unpublished Core'):
             release.validate(plan,{'qualification_only':True},'a'*40)
 
     def test_missing_final_package_evidence_cannot_publish(self):
-        plan=obj(release.ROOT/'runtime/application-qualification.json');plan['application_revision']='a'*40
+        plan = self.release_plan_for_current_version()
         pin={'qualification_only':False,'release_revision':'b'*40,'manifest_sha256':'c'*64}
         with self.assertRaisesRegex(ValueError,'qualified target|incomplete'):
             release.validate(plan,pin,'a'*40)
 
     def test_matrix_cannot_silently_shrink(self):
-        plan=obj(release.ROOT/'runtime/application-qualification.json');plan['application_revision']='a'*40
+        plan = self.release_plan_for_current_version()
         plan['targets'].pop('windows-arm64')
         pin={'qualification_only':False,'release_revision':'b'*40,'manifest_sha256':'c'*64}
         with self.assertRaisesRegex(ValueError,'matrix'):

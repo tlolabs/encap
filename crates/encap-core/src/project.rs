@@ -338,7 +338,7 @@ pub fn save_project_cancellable(
             extensions: merged_extensions(Some(&preserved.top_level), &project.extensions),
         };
         let json = serde_json::to_vec_pretty(&manifest)?;
-        incremental::write_archive(&staged, &json, &media, previous.as_ref(), cancelled)?;
+        incremental::write_archive(&staged, &json, &media, cancelled)?;
     }
     // Apply the reader's archive limits before replacing a known-good save.
     // Transcript provenance/history can grow beyond the manifest cap, and

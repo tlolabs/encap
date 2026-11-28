@@ -6,13 +6,14 @@ use crate::{EncapError, ProjectDocument, Result};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use zip::write::SimpleFileOptions;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct FileStamp {
     length: u64,
     modified: SystemTime,
@@ -45,7 +46,7 @@ impl FileStamp {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct MediaFile {
     source: PathBuf,
     stored: String,
@@ -125,8 +126,9 @@ impl SaveCache {
         }
         let collect = || -> Option<Vec<MediaFile>> {
             let mut files = Vec::new();
+            let mut seen = HashSet::new();
             let mut add = |path: &Path, stored: &str| -> Option<()> {
-                if !files.iter().any(|file: &MediaFile| file.stored == stored) {
+                if seen.insert(stored.to_owned()) {
                     files.push(MediaFile {
                         source: fs::canonicalize(path).ok()?,
                         stored: stored.into(),
@@ -156,13 +158,34 @@ impl SaveCache {
 
 pub(super) struct MediaPlan<'a> {
     previous: Option<&'a SaveCache>,
+    previous_names: HashMap<&'a Path, &'a str>,
+    previous_files: HashSet<&'a MediaFile>,
+    by_source: HashMap<PathBuf, usize>,
+    stored_names: HashSet<String>,
     pub(super) files: Vec<MediaFile>,
 }
 
 impl<'a> MediaPlan<'a> {
     pub(super) fn new(previous: Option<&'a SaveCache>) -> Self {
+        let mut previous_names = HashMap::new();
+        let mut previous_files = HashSet::new();
+        if let Some(cache) = previous {
+            previous_names.reserve(cache.media.len());
+            previous_files.reserve(cache.media.len());
+            for file in &cache.media {
+                // Keep the first cached name, as the old ordered search did.
+                previous_names
+                    .entry(file.source.as_path())
+                    .or_insert(file.stored.as_str());
+                previous_files.insert(file);
+            }
+        }
         Self {
             previous,
+            previous_names,
+            previous_files,
+            by_source: HashMap::new(),
+            stored_names: HashSet::new(),
             files: Vec::new(),
         }
     }
@@ -172,24 +195,26 @@ impl<'a> MediaPlan<'a> {
             path: path.into(),
             source,
         })?;
-        if let Some(file) = self.files.iter().find(|file| file.source == source) {
-            return Ok(file.stored.clone());
+        if let Some(&index) = self.by_source.get(&source) {
+            return Ok(self.files[index].stored.clone());
         }
         let stamp = FileStamp::read(path).map_err(|source| EncapError::Read {
             path: path.into(),
             source,
         })?;
         let mut stored = self
-            .previous
-            .and_then(|cache| cache.media.iter().find(|file| file.source == source))
-            .map(|file| file.stored.clone())
+            .previous_names
+            .get(source.as_path())
+            .map(|stored| (*stored).to_owned())
             .unwrap_or_else(|| suggested.clone());
         let mut suffix = 0;
-        while self.files.iter().any(|file| file.stored == stored) {
+        while self.stored_names.contains(&stored) {
             suffix += 1;
             let (directory, name) = suggested.rsplit_once('/').unwrap_or(("media", &suggested));
             stored = format!("{directory}/{suffix}-{name}");
         }
+        self.by_source.insert(source.clone(), self.files.len());
+        self.stored_names.insert(stored.clone());
         self.files.push(MediaFile {
             source,
             stored: stored.clone(),
@@ -215,9 +240,9 @@ pub(super) fn write_archive(
     staged: &Path,
     json: &[u8],
     plan: &MediaPlan<'_>,
-    previous: Option<&SaveCache>,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<()> {
+    let previous = plan.previous;
     super::check_cancelled(cancelled).map_err(|error| EncapError::Message(error.to_string()))?;
     let write_error = |source| EncapError::Write {
         path: staged.into(),
@@ -233,7 +258,10 @@ pub(super) fn write_archive(
         .zip(original.as_mut())
         .and_then(|(cache, archive)| {
             if cache.media.len() != plan.files.len()
-                || !plan.files.iter().all(|file| cache.media.contains(file))
+                || !plan
+                    .files
+                    .iter()
+                    .all(|file| plan.previous_files.contains(file))
                 || archive.len() != plan.files.len() + 1
             {
                 return None;
@@ -303,7 +331,7 @@ pub(super) fn write_archive(
         let options =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         for file in &plan.files {
-            let reusable = previous.is_some_and(|cache| cache.media.contains(file));
+            let reusable = plan.previous_files.contains(file);
             if let Some(existing) = original
                 .as_mut()
                 .filter(|_| reusable)
@@ -567,7 +595,7 @@ mod tests {
             .unwrap()
             .set_modified(changed_at)
             .unwrap();
-        assert!(write_archive(&root.path().join("staged"), b"{}", &plan, None, &|| false).is_err());
+        assert!(write_archive(&root.path().join("staged"), b"{}", &plan, &|| false).is_err());
     }
 
     #[test]

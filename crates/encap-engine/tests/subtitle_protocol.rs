@@ -61,3 +61,27 @@ fn segment_subtitle_exports_route_formats_and_preserve_output_on_core_failure() 
         assert_eq!(fs::read(&payload).unwrap(), source);
     }
 }
+
+#[test]
+fn plain_text_streams_established_bytes_and_rejects_payload_overwrite() {
+    let root = tempfile::tempdir().unwrap();
+    let payload = root.path().join("episode.json");
+    let output = root.path().join("episode.txt");
+    let helper = root.path().join("missing-helper");
+    let unicode = " café 🎙\n".repeat(1500);
+    let source = serde_json::to_vec(&json!({"transcript_segments": [
+        {"id":"one","start_time_seconds":0.0,"end_time_seconds":1.0,"speaker":" Host ","text":unicode},
+        {"id":"skip","start_time_seconds":1.0,"end_time_seconds":2.0,"speaker":"Host","text":" "},
+        {"id":"last","start_time_seconds":2.0,"end_time_seconds":3.0,"speaker":"","text":" last "}
+    ]})).unwrap();
+    assert!(unicode.len() > 8 * 1024);
+    fs::write(&payload, &source).unwrap();
+    fs::write(&output, b"replace this").unwrap();
+    invoke(&payload, &output, &helper, "txt", true);
+    assert_eq!(
+        fs::read_to_string(&output).unwrap(),
+        format!("Host: {}\nlast\n", unicode.trim())
+    );
+    invoke(&payload, &payload, &helper, "txt", false);
+    assert_eq!(fs::read(&payload).unwrap(), source);
+}

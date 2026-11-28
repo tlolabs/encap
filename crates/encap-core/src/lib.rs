@@ -21,7 +21,9 @@ pub use project::{
     save_project_cancellable, PROJECT_SCHEMA_VERSION,
 };
 pub use source::{discover_audio_files, inspect_files, inspect_folder, inspect_source};
-pub use transcript::{render_srt, render_transcript_text, validate_transcript_export};
+pub use transcript::{
+    render_srt, render_transcript_text, validate_transcript_export, write_transcript_text,
+};
 pub use transcript_origin::{validate_timed_transcript, TranscriptOrigin, TranscriptTimingStatus};
 
 pub use waveform::{waveform_preview, WaveformPreview};

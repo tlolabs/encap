@@ -1,13 +1,71 @@
 use crate::{inspect_files, ProjectDocument, Result};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::{ops::Range, path::PathBuf};
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct AudioEdits {
     pub add_files: Vec<PathBuf>,
     pub remove_files: Vec<PathBuf>,
+}
+
+struct RemovedRanges {
+    ranges: Vec<Range<f64>>,
+    cumulative_durations: Option<Vec<f64>>,
+}
+
+impl RemovedRanges {
+    fn new(ranges: Vec<Range<f64>>) -> Self {
+        // Keep the simple path for small selections and tolerate malformed
+        // pre-validation input exactly as the previous linear scan did.
+        let cumulative_durations = (ranges.len() >= 8
+            && ranges
+                .iter()
+                .all(|r| r.start.is_finite() && r.end.is_finite())
+            && ranges.windows(2).all(|pair| pair[0].end <= pair[1].start))
+        .then(|| {
+            let mut totals = Vec::with_capacity(ranges.len() + 1);
+            totals.push(0.0);
+            for range in &ranges {
+                totals.push(totals[totals.len() - 1] + (range.end - range.start));
+            }
+            totals
+        });
+        Self {
+            ranges,
+            cumulative_durations,
+        }
+    }
+
+    fn adjusted(&self, time: f64) -> f64 {
+        if let Some(totals) = &self.cumulative_durations {
+            let finished = self.ranges.partition_point(|range| range.end <= time);
+            let partial = self
+                .ranges
+                .get(finished)
+                .map_or(0.0, |range| (time.min(range.end) - range.start).max(0.0));
+            return time - (totals[finished] + partial);
+        }
+        time - self
+            .ranges
+            .iter()
+            .map(|range| (time.min(range.end) - range.start).max(0.0))
+            .sum::<f64>()
+    }
+
+    fn overlaps(&self, start: f64, end: f64) -> bool {
+        if self.cumulative_durations.is_some() && !start.is_nan() {
+            let first = self.ranges.partition_point(|range| range.end <= start);
+            return self
+                .ranges
+                .get(first)
+                .is_some_and(|range| end > range.start);
+        }
+        self.ranges
+            .iter()
+            .any(|range| start < range.end && end > range.start)
+    }
 }
 
 /// Apply triage atomically to project records. Original media is never deleted.
@@ -32,7 +90,10 @@ pub fn edit_audio(project: &ProjectDocument, edits: AudioEdits) -> Result<Projec
         let mut retained_position = 0.0;
         let mut retained_source_positions = BTreeMap::new();
         let mut kept = Vec::new();
-        for (index, source) in project.audio_sources.iter().enumerate() {
+        for (index, source) in std::mem::take(&mut result.audio_sources)
+            .into_iter()
+            .enumerate()
+        {
             starts.push(position);
             let end = position + source.duration_seconds;
             if removed.contains(&source.source_path) {
@@ -45,17 +106,12 @@ pub fn edit_audio(project: &ProjectDocument, edits: AudioEdits) -> Result<Projec
                     (retained_position, source.duration_seconds),
                 );
                 retained_position += source.duration_seconds;
-                kept.push(source.clone());
+                kept.push(source);
                 numbers.insert(index as u32 + 1, kept.len() as u32);
             }
             position = end;
         }
-        let adjusted = |time: f64| {
-            time - cuts
-                .iter()
-                .map(|cut| (time.min(cut.end) - cut.start).max(0.0))
-                .sum::<f64>()
-        };
+        let cuts = RemovedRanges::new(cuts);
         result.chapters.retain_mut(|chapter| {
             let old =
                 if chapter.chapter_number > 0 && chapter.chapter_number as usize <= starts.len() {
@@ -70,8 +126,8 @@ pub fn edit_audio(project: &ProjectDocument, edits: AudioEdits) -> Result<Projec
             let Some(&number) = numbers.get(&old) else {
                 return false;
             };
-            let end = adjusted(chapter.start_time_seconds + chapter.duration_seconds);
-            chapter.start_time_seconds = adjusted(chapter.start_time_seconds);
+            let end = cuts.adjusted(chapter.start_time_seconds + chapter.duration_seconds);
+            chapter.start_time_seconds = cuts.adjusted(chapter.start_time_seconds);
             chapter.duration_seconds = (end - chapter.start_time_seconds).max(0.0);
             if chapter.duration_seconds <= 0.0 {
                 return false;
@@ -95,18 +151,16 @@ pub fn edit_audio(project: &ProjectDocument, edits: AudioEdits) -> Result<Projec
                     return true;
                 }
             }
-            if cuts.iter().any(|cut| {
-                segment.start_time_seconds < cut.end && segment.end_time_seconds > cut.start
-            }) {
+            if cuts.overlaps(segment.start_time_seconds, segment.end_time_seconds) {
                 return false;
             }
             let previous_start = segment.start_time_seconds;
-            segment.start_time_seconds = adjusted(previous_start);
-            segment.end_time_seconds = adjusted(segment.end_time_seconds);
+            segment.start_time_seconds = cuts.adjusted(previous_start);
+            segment.end_time_seconds = cuts.adjusted(segment.end_time_seconds);
             segment.shift_transcription_projection(segment.start_time_seconds - previous_start);
             for word in &mut segment.words {
-                word.start_time_seconds = adjusted(word.start_time_seconds);
-                word.end_time_seconds = adjusted(word.end_time_seconds);
+                word.start_time_seconds = cuts.adjusted(word.start_time_seconds);
+                word.end_time_seconds = cuts.adjusted(word.end_time_seconds);
             }
             true
         });
@@ -198,6 +252,50 @@ mod tests {
             ],
             "video":{"export_settings":{"selected_chapter_ids":["c","b"],"selection_initialized":true}}
         })).unwrap()
+    }
+
+    #[test]
+    fn indexed_cuts_preserve_linear_timing_and_boundary_rules() {
+        let ordered: Vec<_> = (0..12)
+            .map(|i| {
+                let start = i as f64 * 2.01;
+                start..start + 1.03
+            })
+            .collect();
+        let mut unordered = ordered.clone();
+        unordered.swap(0, 11);
+        for (ranges, indexed) in [(ordered, true), (unordered, false)] {
+            let cuts = RemovedRanges::new(ranges.clone());
+            assert_eq!(cuts.cumulative_durations.is_some(), indexed);
+            let samples: Vec<_> = ranges
+                .iter()
+                .flat_map(|range| {
+                    [
+                        range.start - 0.2,
+                        range.start,
+                        (range.start + range.end) / 2.0,
+                        range.end,
+                        range.end + 0.2,
+                    ]
+                })
+                .collect();
+            for &time in &samples {
+                let linear = time
+                    - ranges
+                        .iter()
+                        .map(|range| (time.min(range.end) - range.start).max(0.0))
+                        .sum::<f64>();
+                assert_eq!(cuts.adjusted(time), linear, "timestamp {time}");
+                for &end in &samples {
+                    assert_eq!(
+                        cuts.overlaps(time, end),
+                        ranges
+                            .iter()
+                            .any(|range| time < range.end && end > range.start)
+                    );
+                }
+            }
+        }
     }
 
     #[test]

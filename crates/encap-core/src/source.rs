@@ -442,7 +442,7 @@ fn natural_cmp(left: &str, right: &str) -> Ordering {
     let mut b_chars = right.char_indices().peekable();
     loop {
         match (a_chars.peek(), b_chars.peek()) {
-            (None, None) => return Ordering::Equal,
+            (None, None) => return left.cmp(right),
             (None, _) => return Ordering::Less,
             (_, None) => return Ordering::Greater,
             (Some(&(ai, x)), Some(&(bi, y))) if x.is_ascii_digit() && y.is_ascii_digit() => {
@@ -528,6 +528,17 @@ mod tests {
         assert_eq!(project.chapters[1].start_time_seconds, 1.0);
         assert_eq!(project.chapters[1].chapter_number, 2);
         assert!(inspect_files(&[first, invalid]).is_err());
+    }
+
+    #[test]
+    fn natural_sort_breaks_case_ties_independent_of_input_order() {
+        for mut names in [
+            ["part2.wav", "Part2.wav", "part10.wav"],
+            ["Part2.wav", "part10.wav", "part2.wav"],
+        ] {
+            names.sort_by(|a, b| natural_cmp(a, b));
+            assert_eq!(names, ["Part2.wav", "part2.wav", "part10.wav"]);
+        }
     }
 
     #[test]
