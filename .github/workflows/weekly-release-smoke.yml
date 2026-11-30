@@ -275,7 +275,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ matrix.tag }}
           RELEASE_SHA: ${{ matrix.sha }}
-        run: python ../control/.github/scripts/weekly_package.py finish --source . --target "$SMOKE_TARGET" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --windows-signing unsigned
+        run: python ../control/.github/scripts/weekly_package.py finish --source . --target "$SMOKE_TARGET" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA"
       - name: Preserve independently verified download
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

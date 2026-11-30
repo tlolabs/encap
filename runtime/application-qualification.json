@@ -91,10 +91,6 @@
           "status": "not_run",
           "evidence": []
         },
-        "signing": {
-          "status": "not_run",
-          "evidence": []
-        },
         "authenticated_upgrade": {
           "status": "not_run",
           "evidence": []
@@ -121,10 +117,6 @@
           "evidence": []
         },
         "lifecycle": {
-          "status": "not_run",
-          "evidence": []
-        },
-        "signing": {
           "status": "not_run",
           "evidence": []
         },

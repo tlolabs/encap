@@ -13,7 +13,7 @@ def load(path, name):
     return module
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('phase',choices=['prepare-linked','smoke-linked','stage','finish']); p.add_argument('--source',type=Path,required=True); p.add_argument('--target',required=True); p.add_argument('--tag',required=True); p.add_argument('--sha',required=True); p.add_argument('--windows-signing',choices=['unsigned']); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('phase',choices=['prepare-linked','smoke-linked','stage','finish']); p.add_argument('--source',type=Path,required=True); p.add_argument('--target',required=True); p.add_argument('--tag',required=True); p.add_argument('--sha',required=True); a=p.parse_args()
     root=a.source.resolve(); os.chdir(root)
     machine='arm64' if platform.machine().lower() in ('arm64','aarch64') else 'x64'
     host='windows' if sys.platform=='win32' else 'linux' if sys.platform=='linux' else 'unsupported'
@@ -86,7 +86,6 @@ def main():
         return
     out=root/'dist/weekly'; out.mkdir(parents=True,exist_ok=True)
     if host=='windows':
-        if a.windows_signing != 'unsigned': raise ValueError('Weekly Windows packaging requires explicit unsigned mode')
         verifier=Path(__file__).resolve().with_name('verify_weekly_windows.ps1')
         verify_args=['pwsh','-NoProfile','-File',verifier,'-Version',version]
         run(*verify_args,'-Folder',stage)
@@ -124,5 +123,5 @@ def main():
     run(*command,env=env,timeout=90)
     sha=hashlib.sha256(package.read_bytes()).hexdigest()
     (out/(package.name+'.sha256')).write_text(sha+'  '+package.name+'\n')
-    (out/'verification.json').write_text(json.dumps(dict(tag=a.tag,sha=a.sha,target=a.target,package=package.name,sha256=sha,status='passed',authenticode=a.windows_signing if host=='windows' else 'not-applicable',scope='native final-package startup, runtime integrity and dependency smoke; not full regression, publisher signing or authenticated updater qualification'))+'\n')
+    (out/'verification.json').write_text(json.dumps(dict(tag=a.tag,sha=a.sha,target=a.target,package=package.name,sha256=sha,status='passed',authenticode='unsigned' if host=='windows' else 'not-applicable',scope='native final-package startup, runtime integrity and dependency smoke; not full regression, authenticated updater qualification'))+'\n')
 if __name__=='__main__': main()

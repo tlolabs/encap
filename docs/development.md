@@ -29,7 +29,7 @@ old signatures. New commits may be unsigned.
 Stable release tags are annotated and must match the Cargo version and
 checked-out commit; they do not need a Git signature. Development releases
 create their own commit-bound tags automatically. Application signing and
-notarization are required for standard macOS app distribution; Windows/Linux retain their existing signing policy. Authenticated update metadata
+notarization are required for standard macOS app distribution; Windows/Linux direct downloads are best effort. Authenticated update metadata
 and upstream source verification retain their security checks.
 
 ## Workspace ownership

@@ -18,14 +18,11 @@ Only platform packages, their SHA-256 files and verification reports are added;
 identical existing assets are left alone and different bytes are refused.
 No tag movement, release creation, Latest changes or updater feed changes occur.
 
-Owner update, November 13, 2026: the active weekly Windows path is explicitly
-unsigned until signing is configured in a future authorized change. It publishes
-`EnCap-VERSION-windows-ARCH-unsigned.zip`, its checksum and verification report
-with `authenticode: unsigned`. It has no Azure configuration requirements,
-login/signing steps, secrets or OIDC permission. Existing signing scripts remain
-unchanged for future use. This is not automatic fallback from failed signing.
-Application identity/version, runtime dependencies/integrity and extracted
-startup checks still run. No authenticated feed or signing claim is created.
+macOS is the primary platform; Windows and Linux support is best effort.
+The Windows workflow publishes `EnCap-VERSION-windows-ARCH-unsigned.zip`, its
+checksum and verification report. Application identity/version, runtime
+dependencies and integrity, and extracted startup checks still run. Direct
+downloads do not enter the authenticated update feed.
 The update public key remains required for both platforms. Native Windows/Linux
 execution is pending the next eligible scheduled run; local Python/lint checks
 do not claim those platforms passed. No GitHub runs were manually started.

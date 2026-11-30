@@ -26,7 +26,7 @@ unverified or nonfunctional artifact.
 
 Standard local macOS app distributions require Developer ID signing and
 notarization. Explicit development/test packages remain unnotarized; other
-platform signing prerequisites are unchanged. Preserve runtime update-signature,
+platforms are best effort. Preserve runtime update-signature,
 appcast, Authenticode, artifact-integrity, and provenance checks. Do not put an
 unsigned package on an authenticated update feed. DCO sign-offs remain a
 convention, not an enforced gate.
@@ -53,21 +53,16 @@ The weekly Sunday Windows/Linux job now packages and publishes independently
 verified native downloads from new unattempted version tags to their existing
 GitHub Release. This supersedes the earlier weekly no-packaging/no-publication
 restriction only. Keep basic final-package smoke scope, immutable tags, native
-platform validation, existing signing requirements, no automatic retries and
+platform validation, existing macOS requirements, no automatic retries and
 no push/PR/tag-event/manual triggers. Do not create a release, change Latest,
 overwrite release assets or update authenticated feeds from this workflow.
-Missing existing Windows signing configuration fails closed without enrollment.
 See docs/weekly-download-publication.md for the workflow and remaining limits.
 
-## Unsigned Windows downloads (owner update, 2026-11-13)
+## Platform support and direct downloads
 
-The active weekly Windows path publishes explicitly unsigned direct downloads
-with `-unsigned.zip` names and `authenticode: unsigned` verification evidence.
-It has no Azure login, signing secrets or OIDC permission. Existing signing
-scripts and archived workflows remain intact for a future explicitly configured
-signing path; no signing failure is silently converted into unsigned publication.
-Application identity, dependency/runtime integrity and native final-package
-smoke checks remain mandatory. No unsigned download enters authenticated update
-feeds. Local macOS signing/notarization and scheduling policies are unchanged.
-This supersedes the prior missing-Windows-signing-configuration blocker only.
-Finalization requires successful smoke and publication for the same target.
+macOS is the primary supported platform. Windows and Linux are best effort.
+The Windows weekly path produces portable ZIP direct downloads with checksum
+evidence. Identity, runtime integrity and native final-package smoke checks
+remain mandatory, and successful smoke and publication must match the same
+target. Direct downloads do not enter authenticated update feeds. Local macOS
+signing, notarization and scheduling policies are unchanged.

@@ -21,7 +21,7 @@
       "workflow_id": 381619208,
       "original_path": ".github/workflows/report-ci-failures.yml",
       "archive_path": ".github/workflow-archive/2026-11-08/report-ci-failures.yml",
-      "sha256": "6b7cc2765924fc2a62d0f772b5e7a8392ed5abad8c953c99f6c4cb45b6ecdbc7"
+      "sha256": "6fe3229dd9b5bfd753bccc72cff104c3ac6ab40f161327874c45988adfaa430a"
     },
     {
       "name": "Retry failed verification workflows",
@@ -29,13 +29,6 @@
       "original_path": ".github/workflows/retry-failed-verification.yml",
       "archive_path": ".github/workflow-archive/2026-11-08/retry-failed-verification.yml",
       "sha256": "dfe5665cc4aa652ae389076b4253450eb19f8ef03028b92ea5237f5b97a594ce"
-    },
-    {
-      "name": "Sign Windows portable packages with Azure",
-      "workflow_id": 374797738,
-      "original_path": ".github/workflows/sign-windows.yml",
-      "archive_path": ".github/workflow-archive/2026-11-08/sign-windows.yml",
-      "sha256": "e926313bdcc14e515c62a5cde847a6b0d0b4ec9cedf568393ec6964eb5a6b770"
     },
     {
       "name": "Authenticated updater contract",

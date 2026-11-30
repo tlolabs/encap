@@ -15,7 +15,6 @@ TITLE = "[CI/CD] Consolidated failure report"
 MONITORED_WORKFLOWS = {
     "Build platform applications",
     "Authenticated updater contract",
-    "Sign Windows portable packages with Azure",
     "Verify and attest native Linux AppImages",
     "Verify locally notarized Mac qualification packages",
     "CodeQL",

@@ -264,7 +264,7 @@ def finish(target, binary, metadata):
                'original_binary_sha256': {name: files[name] for name in pair(target)},
                'signed_binary_sha256': {name: digest(binary / name) for name in pair(target)},
                'transformation': 'platform code signing or identity-preserving staging',
-               'signing_identity': os.environ.get('APPLE_SIGN_IDENTITY') or os.environ.get('ENCAP_SIGN_IDENTITY') or os.environ.get('AZURE_SIGNING_ACCOUNT') or 'unconfigured',
+               'signing_identity': os.environ.get('APPLE_SIGN_IDENTITY') or os.environ.get('ENCAP_SIGN_IDENTITY') or 'unconfigured',
                'original_runtime_archive_sha256': plan['targets'][target]['sha256']})
     if original.resolve() != metadata.resolve():
         metadata.mkdir(parents=True, exist_ok=True)

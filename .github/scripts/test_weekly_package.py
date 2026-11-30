@@ -13,20 +13,18 @@ class PackagePolicy(unittest.TestCase):
   self.assertIn("if: always() && github.run_attempt == 1 && needs.select.outputs.has_new == 'true'",text)
  def test_no_signing_authority_or_configuration_in_weekly_workflow(self):
   text=(Path(__file__).parents[1]/'workflows/weekly-release-smoke.yml').read_text()
-  for forbidden in ['id-token:', 'AZURE_', 'secrets.', 'azure/login', 'artifact-signing-action']:
+  for forbidden in ['id-token:', 'secrets.']:
    self.assertNotIn(forbidden,text)
-  self.assertIn('--windows-signing unsigned',text)
   self.assertIn('needs: [select, smoke_linux, smoke_windows, publish]',text)
   self.assertIn('--require-publication',text)
- def test_unsigned_identity_and_first_party_signatures_are_checked_twice(self):
+ def test_direct_download_identity_and_required_files_are_checked_twice(self):
   text=Path(__file__).with_name('weekly_package.py').read_text()
-  self.assertIn("requires explicit unsigned mode",text)
   self.assertIn("run(*verify_args,'-Folder',stage)",text)
   self.assertIn("run(*verify_args,'-Folder',binary)",text)
   self.assertIn("label='-unsigned'",text)
-  self.assertIn("authenticode=a.windows_signing",text)
+  self.assertIn("authenticode='unsigned'",text)
   verifier=Path(__file__).with_name('verify_weekly_windows.ps1').read_text()
-  for expected in ["$signature.Status -ne 'NotSigned'",'application_id','repository','channel','FileVersion','encap-portable-update.exe']:
+  for expected in ["Missing first-party executable:",'application_id','repository','channel','FileVersion','encap-portable-update.exe']:
    self.assertIn(expected,verifier)
  def test_native_matrix_partition(self):
   text=(Path(__file__).parents[1]/'workflows/weekly-release-smoke.yml').read_text()

@@ -59,7 +59,6 @@ The repositories with no workflows and no history are `TLo-Labs`, `chabottv-html
 | tlolabs/encap | [Publish recovered platform artifacts](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/publish-recovered-artifacts.yml) | .github/workflows/publish-recovered-artifacts.yml | Cur | active | workflow_run | Linux | 1 | 31 | 31 | 5.37 |
 | tlolabs/encap | [Report CI/CD failures](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/report-ci-failures.yml) | .github/workflows/report-ci-failures.yml | Cur | active | workflow_run, schedule, workflow_dispatch | Linux | 1 | 124 | 124 | 22.10 |
 | tlolabs/encap | [Retry failed verification workflows](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/retry-failed-verification.yml) | .github/workflows/retry-failed-verification.yml | Cur | active | workflow_run | Linux | 1 | 61 | 61 | 0.82 |
-| tlolabs/encap | [Sign Windows portable packages with Azure](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/sign-windows.yml) | .github/workflows/sign-windows.yml | Cur | active | workflow_dispatch | ${{ matrix.runner }}, windows-11-arm, windows-2025 | 2 | 0 | 0 | 0.00 |
 | tlolabs/encap | [Authenticated updater contract](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/updater-contract.yml) | .github/workflows/updater-contract.yml | Cur | active | pull_request, push, workflow_dispatch | Linux, macOS, Windows | 1 | 22 | 22 | 116.18 |
 | tlolabs/encap | [Verify and attest native Linux AppImages](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/verify-linux.yml) | .github/workflows/verify-linux.yml | Cur | active | workflow_dispatch | Linux | 2 | 2 | 2 | 1.90 |
 | tlolabs/encap | [Verify locally notarized Mac qualification packages](https://github.com/tlolabs/encap/blob/3cf5b2b4efc3072a9ac8ab3657395069e1b6fb03/.github/workflows/verify-macos.yml) | .github/workflows/verify-macos.yml | Cur | active | workflow_dispatch | ${{ matrix.runner }}, macos-15, macos-15-intel | 1 | 0 | 0 | 0.00 |
@@ -74,7 +73,6 @@ The repositories with no workflows and no history are `TLo-Labs`, `chabottv-html
 | tlolabs/ativ | [Recipe 7 host qualification (no publication)](https://github.com/tlolabs/ativ/blob/ba87f58fcd42a7d99d46ab8a5f4d3b96569eb61d/.github/workflows/recipe7-qualification.yml) | .github/workflows/recipe7-qualification.yml | Hist | active | workflow_dispatch, push | Linux, macOS, Windows | 4 | 3 | 3 | 137.18 |
 | tlolabs/ativ | [Report CI/CD failures](https://github.com/tlolabs/ativ/blob/41b18aa29cccccd55187c3d99f6555779876c195/.github/workflows/report-ci-failures.yml) | .github/workflows/report-ci-failures.yml | Cur | active | workflow_run, schedule, workflow_dispatch | Linux | 1 | 41 | 41 | 8.05 |
 | tlolabs/ativ | [Retry failed verification workflows](https://github.com/tlolabs/ativ/blob/41b18aa29cccccd55187c3d99f6555779876c195/.github/workflows/retry-failed-verification.yml) | .github/workflows/retry-failed-verification.yml | Cur | active | workflow_run | Linux | 1 | 17 | 17 | 0.05 |
-| tlolabs/ativ | [Sign Windows portable packages with Azure](https://github.com/tlolabs/ativ/blob/41b18aa29cccccd55187c3d99f6555779876c195/.github/workflows/sign-windows.yml) | .github/workflows/sign-windows.yml | Cur | active | workflow_dispatch | ${{ matrix.runner }}, windows-11-arm, windows-2025 | 2 | 0 | 0 | 0.00 |
 | tlolabs/ativ | [Verify locally notarized Mac qualification packages](https://github.com/tlolabs/ativ/blob/41b18aa29cccccd55187c3d99f6555779876c195/.github/workflows/verify-macos.yml) | .github/workflows/verify-macos.yml | Cur | active | workflow_dispatch | ${{ matrix.runner }}, macos-15, macos-15-intel | 1 | 0 | 0 | 0.00 |
 | tlolabs/ativ | [Dependabot Updates](https://github.com/tlolabs/ativ/actions/workflows/dependabot/dependabot-updates) | dynamic/dependabot/dependabot-updates | Managed | active | managed; observed dynamic | Linux |  | 27 | 27 | 23.35 |
 | tlolabs/ativ | [Dependency Graph](https://github.com/tlolabs/ativ/actions/workflows/dependabot/update-graph) | dynamic/dependabot/update-graph | Managed | active | managed; observed dynamic | Linux |  | 1 | 1 | 0.63 |
@@ -162,7 +160,7 @@ EnCAP's 12 extra attempts consumed 768.58 minutes; EWAF's seven consumed 242.73,
 - **Main push:** starts `Build platform applications` (quality, six native targets, applicable internal Qt/Btrfs diagnostics and six independent publisher jobs) and the three-platform `Authenticated updater contract`. The runtime-probes job requires an explicit `platform: runtime-probes` dispatch. CodeQL/dependency/agent automation can add managed runs; the complete managed event mapping is unavailable.
 - **PR opened, reopened or synchronized:** starts native build validation and updater contracts. Publication predicates exclude PRs. No YAML filters PR target branches or changed paths.
 - **v* tag push:** starts native build qualification and stable publication; updater-contract has a main-branch push filter and no tag route. Branch filters do not make tags require a matching branch. Publication additionally validates the exact version/tag identity in the script.
-- **Dispatch:** native build can select `all`, `macos`, `windows`, `linux`, `checks` or `runtime-probes`; quality always runs. Mac/Linux follow-on diagnostics depend on their specific package jobs. Windows signing, Linux attestation and final notarized Mac verification are separate dispatch-only artifact consumers, with no native rebuild of the input package.
+- **Dispatch:** native build can select `all`, `macos`, `windows`, `linux`, `checks` or `runtime-probes`; quality always runs. Mac/Linux follow-on diagnostics depend on their specific package jobs. Linux attestation and final notarized Mac verification are separate dispatch-only artifact consumers, with no native rebuild of the input package.
 - **Every completed build:** creates recovery-publisher and retry-helper workflow records, and updates the failure report. Recovery runs its job only for first-party eligible push runs that failed or were rerun. It republishes missing verified platforms; it does not rebuild them. The retry job only acts on a first-party failure with attempt <2, and invokes `gh run rerun --failed`.
 - **Every completed updater-contract or CodeQL run:** triggers the retry helper and failure reporter; helpers may skip their runner jobs on success. Reporter also watches optional verification/signing and retry-helper completion. The retried source run completes again and causes another reconciliation/recovery cycle; attempt limits bound this behavior.
 - **Daily 06:17 UTC:** reconciles the failure issue. CodeQL default setup is configured for weekly scans with languages actions, C/C++, Python and Rust, default queries, remote threat model and a standard runner. API history labels CodeQL runs `dynamic`; the exact cause of each scan is not exposed as YAML or inferred from the nearby build.
@@ -351,7 +349,6 @@ Trigger configuration (JSON representation of parsed YAML):
     "workflows": [
       "Build platform applications",
       "Authenticated updater contract",
-      "Sign Windows portable packages with Azure",
       "Verify and attest native Linux AppImages",
       "Verify locally notarized Mac qualification packages",
       "CodeQL",
@@ -410,37 +407,6 @@ Workflow concurrency: `null`. `null` means none declared.
 Cache actions: `[]`. Artifact uploads: `[]`.
 
 Observed: 61 runs / 61 attempts / 61 job records; 0.82 summed job-minutes. Events: `{"workflow_run":61}`. Latest conclusions: `{"skipped":49,"failure":2,"success":10}`. Repeated-head-SHA excess records: 47 (not an automatic duplication finding).
-
-### tlolabs/encap — Sign Windows portable packages with Azure (ID 374797738)
-
-File: `.github/workflows/sign-windows.yml`. State: `active`. Source: current. Purpose: Optional signed artifact qualification.
-
-Trigger configuration (JSON representation of parsed YAML):
-
-```json
-{
-  "workflow_dispatch": {
-    "inputs": {
-      "native_run": {
-        "description": "Successful native Windows qualification run for this exact commit",
-        "required": true,
-        "type": "string"
-      }
-    }
-  }
-}
-```
-
-Workflow concurrency: `null`. `null` means none declared.
-
-| Job | Runner or reusable call | Strategy/matrix | Needs | Execution condition | Reusable inputs | Job concurrency |
-| --- | --- | --- | --- | --- | --- | --- |
-| sign | windows-2025 | {} | null | default success predicate | — | null |
-| verify-native | ${{ matrix.runner }} | {"fail-fast":false,"matrix":{"include":[{"runner":"windows-2025","target":"windows-x86_64","label":"x64"},{"runner":"windows-11-arm","target":"windows-arm64","label":"arm64"}]}} | "sign" | default success predicate | — | null |
-
-Cache actions: `[]`. Artifact uploads: `[{"job":"sign","name":"timestamped-windows-packages","retention_days":"repository default"}]`.
-
-Observed: 0 runs / 0 attempts / 0 job records; 0.00 summed job-minutes. Events: `{}`. Latest conclusions: `{}`. Repeated-head-SHA excess records: 0 (not an automatic duplication finding).
 
 ### tlolabs/encap — Authenticated updater contract (ID 374797739)
 
@@ -828,7 +794,6 @@ Trigger configuration (JSON representation of parsed YAML):
   "workflow_run": {
     "workflows": [
       "Native build, test, and package",
-      "Sign Windows portable packages with Azure",
       "Verify locally notarized Mac qualification packages",
       "Attest and verify native Linux AppImages",
       "CodeQL",
@@ -886,37 +851,6 @@ Workflow concurrency: `null`. `null` means none declared.
 Cache actions: `[]`. Artifact uploads: `[]`.
 
 Observed: 17 runs / 17 attempts / 17 job records; 0.05 summed job-minutes. Events: `{"workflow_run":17}`. Latest conclusions: `{"skipped":16,"success":1}`. Repeated-head-SHA excess records: 4 (not an automatic duplication finding).
-
-### tlolabs/ativ — Sign Windows portable packages with Azure (ID 371800007)
-
-File: `.github/workflows/sign-windows.yml`. State: `active`. Source: current. Purpose: Optional signed artifact qualification.
-
-Trigger configuration (JSON representation of parsed YAML):
-
-```json
-{
-  "workflow_dispatch": {
-    "inputs": {
-      "native_run": {
-        "description": "Successful native Windows qualification run for this exact commit",
-        "required": true,
-        "type": "string"
-      }
-    }
-  }
-}
-```
-
-Workflow concurrency: `null`. `null` means none declared.
-
-| Job | Runner or reusable call | Strategy/matrix | Needs | Execution condition | Reusable inputs | Job concurrency |
-| --- | --- | --- | --- | --- | --- | --- |
-| sign | windows-2025 | {} | null | default success predicate | — | null |
-| verify-native | ${{ matrix.runner }} | {"fail-fast":false,"matrix":{"include":[{"runner":"windows-2025","target":"windows-x86_64","label":"x64"},{"runner":"windows-11-arm","target":"windows-arm64","label":"arm64"}]}} | "sign" | default success predicate | — | null |
-
-Cache actions: `[]`. Artifact uploads: `[{"job":"sign","name":"timestamped-windows-packages","retention_days":"repository default"}]`.
-
-Observed: 0 runs / 0 attempts / 0 job records; 0.00 summed job-minutes. Events: `{}`. Latest conclusions: `{}`. Repeated-head-SHA excess records: 0 (not an automatic duplication finding).
 
 ### tlolabs/ativ — Verify locally notarized Mac qualification packages (ID 371800008)
 
@@ -2008,7 +1942,7 @@ Workflow concurrency: `{"group":"signed-release-${{ github.ref }}","cancel-in-pr
 | linux | ${{ matrix.runner }} | {"matrix":{"include":[{"arch":"x86_64","runner":"ubuntu-24.04"},{"arch":"aarch64","runner":"ubuntu-24.04-arm"}]}} | "policy" | default success predicate | — | null |
 | assemble | ubuntu-24.04 | {} | ["macos","windows","linux"] | default success predicate | — | null |
 
-Cache actions: `[]`. Artifact uploads: `[{"job":"macos","name":"signed-macos","retention_days":"repository default"},{"job":"windows","name":"signed-windows-${{ matrix.arch }}","retention_days":"repository default"},{"job":"linux","name":"signed-linux-${{ matrix.arch }}","retention_days":"repository default"},{"job":"assemble","name":"authenticated-update-candidate","retention_days":"repository default"}]`.
+Cache actions: `[]`. Artifact uploads: `[{"job":"macos","name":"signed-macos","retention_days":"repository default"},{"job":"linux","name":"signed-linux-${{ matrix.arch }}","retention_days":"repository default"},{"job":"assemble","name":"authenticated-update-candidate","retention_days":"repository default"}]`.
 
 Observed: 0 runs / 0 attempts / 0 job records; 0.00 summed job-minutes. Events: `{}`. Latest conclusions: `{}`. Repeated-head-SHA excess records: 0 (not an automatic duplication finding).
 

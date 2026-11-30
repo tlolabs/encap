@@ -119,7 +119,7 @@ jobs:
       - name: Verify final unsigned native package
         shell: pwsh
         run: |
-          python .github/scripts/weekly_package.py finish --source . --target "$env:SMOKE_TARGET" --tag v2.0.12 --sha "$env:GITHUB_SHA" --windows-signing unsigned
+          python .github/scripts/weekly_package.py finish --source . --target "$env:SMOKE_TARGET" --tag v2.0.12 --sha "$env:GITHUB_SHA"
           if ($LASTEXITCODE -ne 0) { throw 'Final native package verification failed' }
 
       - name: Preserve independently verified package and evidence

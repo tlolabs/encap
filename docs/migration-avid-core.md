@@ -204,7 +204,7 @@ Other platform artifacts share the pinned catalog but are not certified here sol
 from capability declarations. NVENC/QSV/AMF/VAAPI were not tested on real devices.
 
 Actual Apple Speech/Whisper recognition, model downloads, low-disk/read-only and remote
-filesystem behavior, Developer ID/notarization, Windows signing, and clean installs
+filesystem behavior, Developer ID/notarization and clean installs
 remain release gates. Local macOS artifacts are ad-hoc signed. The standalone app's
 remaining native verification and the final two-host cross-repository audit are still
 separate work; neither is declared complete by this migration.

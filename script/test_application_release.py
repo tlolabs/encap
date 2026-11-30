@@ -15,11 +15,11 @@ class ApplicationReleaseControls(unittest.TestCase):
     def test_linux_provenance_replaces_gpg_without_weakening_other_targets(self):
         linux=release.required_checks('linux-x86_64')
         mac=release.required_checks('macos-arm64')
-        windows=release.required_checks('windows-arm64')
+        with self.assertRaisesRegex(ValueError, 'weekly direct-download'):
+            release.required_checks('windows-arm64')
         self.assertIn('provenance',linux)
         self.assertNotIn('signing',linux)
         self.assertIn('signing',mac)
-        self.assertIn('signing',windows)
         self.assertIn('authenticated_upgrade',linux)
 
     def test_evidence_revision_cannot_change_application_inputs(self):
@@ -36,6 +36,14 @@ class ApplicationReleaseControls(unittest.TestCase):
         plan = self.release_plan_for_current_version()
         pin={'qualification_only':False,'release_revision':'b'*40,'manifest_sha256':'c'*64}
         with self.assertRaisesRegex(ValueError,'qualified target|incomplete'):
+            release.validate(plan,pin,'a'*40)
+
+    def test_direct_download_can_never_enter_authenticated_stage(self):
+        plan = self.release_plan_for_current_version()
+        plan['publication_policy'] = 'per_target_verified'
+        plan['targets']['windows-arm64']['status'] = 'passed'
+        pin={'qualification_only':False,'release_revision':'b'*40,'manifest_sha256':'c'*64}
+        with self.assertRaisesRegex(ValueError,'weekly direct-download'):
             release.validate(plan,pin,'a'*40)
 
     def test_matrix_cannot_silently_shrink(self):

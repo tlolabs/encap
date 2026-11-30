@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Thomas Lothian
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Stage only exact, authenticated application packages whose release gates passed."""
+"""Stage exact macOS/Linux packages for authenticated updater promotion."""
 import argparse
 import json
 import os
@@ -19,10 +19,11 @@ REPOSITORY = 'tlolabs/'+APPLICATION
 PREFIX = 'ATIV' if APPLICATION == 'ativ' else 'EnCap'
 REQUIRED = {'native_packaging', 'native_launch', 'media', 'lifecycle', 'authenticated_upgrade'}
 PRODUCERS = {'.github/workflows/native-release.yml', '.github/workflows/build-platforms.yml',
-             '.github/workflows/sign-windows.yml', '.github/workflows/verify-linux.yml', '.github/workflows/verify-macos.yml'}
+             '.github/workflows/verify-linux.yml', '.github/workflows/verify-macos.yml'}
 
 
 def required_checks(target):
+    require(not target.startswith('windows-'), 'Use weekly direct-download publication for this target')
     return REQUIRED | {('provenance' if target.startswith('linux-') else 'signing')}
 
 
@@ -34,7 +35,10 @@ def validate(plan, pin, revision):
             re.fullmatch('[0-9a-f]{64}', pin.get('manifest_sha256') or ''), 'Application cannot publish an unpublished Core candidate')
     require(set(plan['targets']) == TARGETS, 'Application matrix must remain recorded in full')
     passed = {target: entry for target, entry in plan['targets'].items() if entry['status'] == 'passed'}
-    require(passed and (APPLICATION == 'ativ' or plan.get('publication_policy') == 'per_target_verified' or set(passed) == TARGETS), 'No qualified target or incomplete required EnCAP matrix')
+    eligible_targets = {target for target in TARGETS if not target.startswith('windows-')}
+    require(passed.keys() <= eligible_targets, 'Use weekly direct-download publication for Windows targets')
+    require(passed and (plan.get('publication_policy') == 'per_target_verified' or set(passed) == eligible_targets),
+            'No qualified target or incomplete required EnCAP matrix')
     for target, entry in passed.items():
         checks = required_checks(target)
         require(checks <= entry['checks'].keys() and all(entry['checks'][name]['status'] == 'passed' and
@@ -56,7 +60,7 @@ def validate(plan, pin, revision):
                     require(all(report['results'].get(name)=='passed' for name in ('previous_version_upgrade','invalid_signature','tampered_bytes','wrong_target','settings_preserved','user_files_preserved','updated_launch','intended_core_runtime')), 'Real upgrade evidence incomplete')
         require(entry['acquisition']['mode']=='published_release' and entry['acquisition']['manifest_sha256']==pin['manifest_sha256'] and entry['acquisition']['clean_environment'] is True, 'Clean production runtime acquisition evidence missing')
         origin=entry['origin']
-        expected_workflow='.github/workflows/sign-windows.yml' if system=='windows' else '.github/workflows/verify-linux.yml' if system=='linux' else '.github/workflows/verify-macos.yml'
+        expected_workflow='.github/workflows/verify-linux.yml' if system=='linux' else '.github/workflows/verify-macos.yml'
         require(origin['workflow']==expected_workflow, 'Production platform verification workflow required')
         require(origin['workflow'] in PRODUCERS and re.fullmatch('[0-9a-f]{64}',origin['artifact_zip_sha256']), 'Untrusted application producer')
     return passed
@@ -89,8 +93,8 @@ def stage(plan, pin, output):
         jobs=[j for j in jobs if j['id'] in origin['required_native_job_ids'] and j['conclusion']=='success']
         require(jobs and len(jobs)==len(origin['required_native_job_ids']), 'Required native final-package jobs did not pass')
         system=target.split('-')[0]
-        if system in ('windows','linux'):
-            required_jobs = {'Prepare Linux AppImages','Verify Linux '+target} if system=='linux' else {'sign','Verify signed Windows '+target}
+        if system=='linux':
+            required_jobs = {'Prepare Linux AppImages','Verify Linux '+target}
             require(required_jobs <= {j['name'] for j in jobs}, 'Exact platform preparation/native verification jobs required')
         if system=='macos':
             require({'Verify signed macOS '+target} <= {j['name'] for j in jobs}, 'Exact native notarized ZIP verification job required')

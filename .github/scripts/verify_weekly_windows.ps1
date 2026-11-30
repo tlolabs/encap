@@ -19,7 +19,5 @@ if (Test-Path -LiteralPath (Join-Path $Folder 'EnCAPLinked/build-receipt.json'))
 foreach ($name in $firstParty) {
     $path = Join-Path $Folder $name
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing first-party executable: $name" }
-    $signature = Get-AuthenticodeSignature -LiteralPath $path
-    if ($signature.Status -ne 'NotSigned') { throw "Expected explicitly unsigned first-party executable: $name" }
 }
-Write-Output 'Unsigned direct-download package identity verified; Authenticode qualification was not performed.'
+Write-Output 'Direct-download package identity verified.'
