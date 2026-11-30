@@ -351,7 +351,7 @@ weights are pinned to versions or immutable commits and verified with SHA-256.
 Keep corresponding license information in `THIRD_PARTY_NOTICES.md`.
 
 Do not commit signing credentials. The owner's current CI policy is one
-scheduled Sunday-morning Pacific smoke check for newly tagged releases, on
+scheduled Tuesday-morning Pacific smoke check for newly tagged releases, on
 native Linux and Windows x64/ARM64 runners. It does not run on pushes, pull
 requests, or tag creation, and does not sign, publish, or create releases.
 See `AGENTS.md` and `.github/scripts/WEEKLY_SMOKE_POLICY.md` for the current

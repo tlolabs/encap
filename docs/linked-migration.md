@@ -137,7 +137,7 @@ signature verification and Gatekeeper acceptance. Known unfinished required mode
 prevent this replacement from being labeled qualified. Explicit development/test
 builds remain unnotarized. No signing credential enrollment or publication occurs.
 
-The Sunday Windows/Linux x64/ARM64 schedule, one attempt per new immutable tag,
+The Tuesday Windows/Linux x64/ARM64 schedule, one attempt per new immutable tag,
 independent successful targets, no new event/manual triggers, inactive archive,
 unsigned Windows download names/evidence and authenticated updater restrictions
 are preserved. Weekly source/build/startup and final-package checks now include

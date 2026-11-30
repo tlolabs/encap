@@ -174,7 +174,7 @@ artifacts, and the engine protocol. The project format is specified in
 
 Version the workspace in `Cargo.toml`, commit the release, and tag the matching
 version (for example, version `2.0.11` uses `v2.0.11`). Tags and pushes do not
-trigger CI or publish packages. The Sunday-morning Pacific scheduled workflow
+trigger CI or publish packages. The Tuesday-morning Pacific scheduled workflow
 compiles and smoke-tests newly tagged releases on native Linux and Windows
 x64/ARM64 runners once; it does not retry attempted releases or publish artifacts.
 Legacy workflows remain archived and disabled. See [`AGENTS.md`](AGENTS.md).

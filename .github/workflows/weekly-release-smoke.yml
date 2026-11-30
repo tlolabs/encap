@@ -2,8 +2,8 @@ name: Weekly release smoke
 
 on:
   schedule:
-    # Sunday 08:17 PST / 09:17 PDT. No push, pull-request, or tag event builds.
-    - cron: '17 16 * * 0'
+    # Tuesday 08:17 PST / 09:17 PDT. No push, pull-request, or tag event builds.
+    - cron: '17 16 * * 2'
 
 permissions:
   contents: read

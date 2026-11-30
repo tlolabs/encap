@@ -8,7 +8,7 @@ are permitted. Only verified working artifacts may be published. Failures must
 remain visible until resolved. Future development must not reintroduce blocking
 gates without explicit authorization from the repository owner.
 
-The owner's CI policy, updated 2026-11-08, is one scheduled check on Sunday
+The owner's CI policy, updated 2026-11-30, is one scheduled check on Tuesday
 morning Pacific time. Build only newly tagged version releases, on native Linux
 and Windows x64 and ARM64 runners, and perform basic compilation and startup
 smoke checks. Do not run CI on pushes, pull requests, or tag creation, and do not
@@ -49,7 +49,7 @@ DCO conventions, and the restricted weekly CI schedule are unchanged.
 
 ## Weekly publication clarification (owner update, 2026-11-12)
 
-The weekly Sunday Windows/Linux job now packages and publishes independently
+The weekly Tuesday Windows/Linux job now packages and publishes independently
 verified native downloads from new unattempted version tags to their existing
 GitHub Release. This supersedes the earlier weekly no-packaging/no-publication
 restriction only. Keep basic final-package smoke scope, immutable tags, native

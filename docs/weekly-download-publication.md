@@ -58,7 +58,7 @@ Actions artifacts; the `v2.0.12` package label does not create or verify a remot
 tag or GitHub Release.
 
 This workflow has read-only repository permissions and does not publish release
-assets, change tags, update feeds or modify the weekly claim ledger. The Sunday
+assets, change tags, update feeds or modify the weekly claim ledger. The Tuesday
 schedule, immutable-tag selection, consumed attempts and independent platform
 publication rules remain unchanged. There are no new automatic event triggers
 or retries.

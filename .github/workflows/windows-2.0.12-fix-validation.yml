@@ -1,6 +1,6 @@
 name: Windows 2.0.12 fix validation
 
-# Owner-authorized corrective run only; the Sunday workflow remains unchanged.
+# Owner-authorized corrective run only; the weekly workflow is separate.
 on:
   workflow_dispatch:
 
