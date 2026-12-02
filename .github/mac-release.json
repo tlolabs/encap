@@ -1,0 +1,14 @@
+{
+  "bundles": {
+    "com.tlolabs.encap": {
+      "zip": {
+        "arm64": "EnCap-{version}-macos-arm64-signed.zip",
+        "x86_64": "EnCap-{version}-macos-intel-signed.zip"
+      },
+      "dmg": {
+        "arm64": "EnCap-{version}-macos-arm64-signed.dmg",
+        "x86_64": "EnCap-{version}-macos-intel-signed.dmg"
+      }
+    }
+  }
+}

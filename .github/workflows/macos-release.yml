@@ -1,0 +1,31 @@
+name: Release a locally signed Mac app
+run-name: Notarize Mac candidate draft ${{ inputs.draft_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Unpublished intake draft ID printed by the staging command
+        type: string
+        required: true
+      receipt_sha256:
+        description: Receipt SHA-256 printed by the staging command
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: notarized-mac-releases
+  queue: max
+
+jobs:
+  release:
+    uses: tlolabs/ativ/.github/workflows/macos-release-core.yml@e7f8a043f459cfb33e17758cbd7bfd8889b97886
+    with:
+      draft_id: ${{ inputs.draft_id }}
+      receipt_sha256: ${{ inputs.receipt_sha256 }}
+    secrets:
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
