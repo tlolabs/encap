@@ -8,7 +8,7 @@ class PackagePolicy(unittest.TestCase):
  def test_permissions_and_schedule(self):
   text=(Path(__file__).parents[1]/'workflows/weekly-release-smoke.yml').read_text()
   self.assertEqual(text.count('contents: write'),1)
-  self.assertIn("cron: '17 16 * * 0'",text)
+  self.assertIn("cron: '17 16 * * 2'",text)
   for event in ['  push:','  pull_request:','  workflow_dispatch:']:self.assertNotIn(event,text)
   self.assertIn("if: always() && github.run_attempt == 1 && needs.select.outputs.has_new == 'true'",text)
  def test_no_signing_authority_or_configuration_in_weekly_workflow(self):
@@ -24,7 +24,7 @@ class PackagePolicy(unittest.TestCase):
   self.assertIn("label='-unsigned'",text)
   self.assertIn("authenticode='unsigned'",text)
   verifier=Path(__file__).with_name('verify_weekly_windows.ps1').read_text()
-  for expected in ["Missing first-party executable:",'application_id','repository','channel','FileVersion','encap-portable-update.exe']:
+  for expected in ["$signature.Status -ne 'NotSigned'",'application_id','repository','channel','FileVersion','encap-portable-update.exe']:
    self.assertIn(expected,verifier)
  def test_native_matrix_partition(self):
   text=(Path(__file__).parents[1]/'workflows/weekly-release-smoke.yml').read_text()

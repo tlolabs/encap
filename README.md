@@ -176,8 +176,10 @@ Version the workspace in `Cargo.toml`, commit the release, and tag the matching
 version (for example, version `2.0.11` uses `v2.0.11`). Tags and pushes do not
 trigger CI or publish packages. The Tuesday-morning Pacific scheduled workflow
 compiles and smoke-tests newly tagged releases on native Linux and Windows
-x64/ARM64 runners once; it does not retry attempted releases or publish artifacts.
-Legacy workflows remain archived and disabled. See [`AGENTS.md`](AGENTS.md).
+x64/ARM64 runners once and adds independently verified downloads to the matching
+stable release. Attempted builds are recorded without automatic retries. Legacy
+workflows remain archived and disabled. See [`AGENTS.md`](AGENTS.md) and the
+[release audit procedure](docs/release-audit.md).
 
 Package publication is a separate deliberate operation. Verify each artifact's
 packaging, dependencies, integrity and functional behavior on its target platform

@@ -121,7 +121,8 @@ def main():
     command=[sys.executable,str(root/'script/test_native_startup.py'),str(app)]
     if host=='linux': command=['xvfb-run','-a','dbus-run-session','--']+command
     run(*command,env=env,timeout=90)
-    sha=hashlib.sha256(package.read_bytes()).hexdigest()
+    with package.open('rb') as stream:
+        sha=hashlib.file_digest(stream,'sha256').hexdigest()
     (out/(package.name+'.sha256')).write_text(sha+'  '+package.name+'\n')
     (out/'verification.json').write_text(json.dumps(dict(tag=a.tag,sha=a.sha,target=a.target,package=package.name,sha256=sha,status='passed',authenticode='unsigned' if host=='windows' else 'not-applicable',scope='native final-package startup, runtime integrity and dependency smoke; not full regression, authenticated updater qualification'))+'\n')
 if __name__=='__main__': main()

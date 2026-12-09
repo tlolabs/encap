@@ -353,10 +353,11 @@ Keep corresponding license information in `THIRD_PARTY_NOTICES.md`.
 Do not commit signing credentials. The owner's current CI policy is one
 scheduled Tuesday-morning Pacific smoke check for newly tagged releases, on
 native Linux and Windows x64/ARM64 runners. It does not run on pushes, pull
-requests, or tag creation, and does not sign, publish, or create releases.
-See `AGENTS.md` and `.github/scripts/WEEKLY_SMOKE_POLICY.md` for the current
-policy. Legacy workflows in `.github/workflow-archive/2026-11-08/` are inactive
-historical references, not instructions to enable automatic publication.
+requests, or tag creation. The job adds independently verified Linux and Windows
+direct downloads to their existing stable GitHub Release. See
+[the release audit procedure](release-audit.md) and
+[weekly direct-download publication](weekly-download-publication.md). Legacy
+workflows in `.github/workflow-archive/2026-11-08/` remain inactive.
 
 Local release tools retain the stable annotated `v<VERSION>` identity and
 commit-bound development identity `dev-v<VERSION>-<COMMIT_SHA>`. Using those
@@ -367,12 +368,11 @@ direct-download publication does not generate authenticated update metadata.
 Signing and notarization require the appropriate external credentials.
 
 Each target package is published only after its build, package-integrity,
-dependency, and functional smoke checks pass. Failures remain diagnostic and
-do not block other targets. Direct downloads do not require code signing or
-notarization. Authenticated update feeds remain a separate security channel:
-their signed metadata, Sparkle archive/feed checks, Windows Authenticode checks,
-and updater integrity verification must remain in force. An unsigned package
-must not be placed on an authenticated update feed. See
+dependency, and functional smoke checks pass. Verified targets may ship
+independently. macOS downloads require Developer ID signing and notarization.
+Windows and Linux direct downloads are best effort. Authenticated update feeds
+continue to require signed metadata, Sparkle archive and feed checks, Windows
+Authenticode checks, and updater integrity verification. See
 [`ci-cd-audit.md`](ci-cd-audit.md) for the nonblocking policy.
 
 ## Common media distribution checks

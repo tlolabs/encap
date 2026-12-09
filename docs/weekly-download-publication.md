@@ -1,9 +1,8 @@
 # Weekly direct-download publication
 
-Owner clarification, November 12, 2026: the existing Sunday morning workflow
-must package and publish verified Linux and Windows downloads for newly tagged
-versions. This supersedes earlier smoke-only/no-publication workflow wording.
-It does not enable push, PR, tag-event, manual, or retry runs, or macOS CI.
+The Tuesday-morning Pacific workflow packages and publishes verified Linux and
+Windows downloads for newly tagged versions. It runs once a week and consumes
+one attempt per native target.
 
 The existing claim ledger and baseline are retained. Exact selected commit and
 Cargo version are checked against the immutable tag. Controller-side deployment

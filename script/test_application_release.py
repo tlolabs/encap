@@ -1,4 +1,3 @@
-import copy
 import tomllib
 import unittest
 import application_release as release
@@ -32,6 +31,12 @@ class ApplicationReleaseControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'unpublished Core'):
             release.validate(plan,{'qualification_only':True},'a'*40)
 
+    def test_qualification_template_tracks_the_workspace_version(self):
+        template = obj(release.ROOT / 'runtime/application-qualification.json')
+        current = self.release_plan_for_current_version()
+        self.assertEqual(template['version'], current['version'])
+        self.assertEqual(template['tag'], current['tag'])
+
     def test_missing_final_package_evidence_cannot_publish(self):
         plan = self.release_plan_for_current_version()
         pin={'qualification_only':False,'release_revision':'b'*40,'manifest_sha256':'c'*64}
@@ -57,11 +62,12 @@ class ApplicationReleaseControls(unittest.TestCase):
         self.assertNotIn('manual_acceptance', release.REQUIRED)
 
     def test_per_target_publication_policy_allows_partial_matrix(self):
-        plan=obj(release.ROOT/'runtime/application-qualification.json')
+        plan = self.release_plan_for_current_version()
         plan['publication_policy'] = 'per_target_verified'
-        # With publication_policy, a single passed target is accepted
-        plan['targets'] = {t: copy.deepcopy(v) for t, v in plan['targets'].items()}
-        self.assertEqual(plan['publication_policy'], 'per_target_verified')
+        plan['targets']['macos-arm64']['status'] = 'passed'
+        pin = {'qualification_only': False, 'release_revision': 'b' * 40, 'manifest_sha256': 'c' * 64}
+        with self.assertRaisesRegex(ValueError, 'Incomplete application acceptance: macos-arm64'):
+            release.validate(plan, pin, 'a' * 40)
 
 
 if __name__=='__main__':unittest.main()

@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "tlolabs/encap",
-  "version": "2.0.11",
-  "tag": "v2.0.11",
+  "version": "2.0.15",
+  "tag": "v2.0.15",
   "application_revision": null,
-  "publication_policy": "complete_six_target_matrix",
+  "publication_policy": "per_target_verified",
   "targets": {
     "macos-arm64": {
       "status": "awaiting_evidence",
