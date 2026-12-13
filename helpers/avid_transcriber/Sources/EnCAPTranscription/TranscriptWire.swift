@@ -91,5 +91,5 @@ struct TranscriptWire: Codable, Sendable, Equatable {
 
 enum SharedSource {
     // Must move with the immutable vendor snapshot, never a mutable checkout revision.
-    static let bundleSHA256 = "76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3"
+    static let bundleSHA256 = "4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a"
 }

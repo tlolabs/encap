@@ -37,7 +37,7 @@ fn hash(path: &Path) -> encap_core::Result<String> {
         }
         digest.update(&buffer[..count]);
     }
-    Ok(format!("{:x}", digest.finalize()))
+    Ok(hex::encode(digest.finalize()))
 }
 fn check_tree(
     root: &Path,

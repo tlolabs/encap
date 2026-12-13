@@ -13,6 +13,7 @@ import struct
 import subprocess
 import tempfile
 import tomllib
+import unicodedata
 import zipfile
 from core_runtime import digest, gh_json, obj, require
 
@@ -23,14 +24,37 @@ TEAM = 'VR64M92P2M'
 def preflight_zip(path):
     with zipfile.ZipFile(path) as archive:
         names = set()
-        links = set()
+        components = {}
+        directories = set()
+        leaves = set()
         total = 0
         for item in archive.infolist():
-            parts = PurePosixPath(item.filename.rstrip('/')).parts
-            require(parts and not item.filename.startswith('/') and '\\' not in item.filename and
-                    all(p not in ('.', '..') for p in parts) and item.filename not in names,
+            # Validate raw components before a path library can collapse them.
+            name = item.filename.removesuffix('/')
+            parts = name.split('/')
+            require(item.orig_filename == item.filename and '\\' not in name and
+                    all(p not in ('', '.', '..') for p in parts) and name not in names,
                     'Unsafe or duplicate Mac ZIP entry')
-            names.add(item.filename)
+            names.add(name)
+            # Include implied directories. An alias in any parent can redirect
+            # children on a case- or normalization-insensitive Mac volume.
+            # Assign a node number to each unique component under its parent
+            # so even very deep entries need only linear space.
+            parent = 0
+            for component in parts:
+                key = (parent, unicodedata.normalize('NFD', component).casefold())
+                spelling, node = components.setdefault(key, (component, len(components) + 1))
+                require(spelling == component, 'Ambiguous Mac ZIP path spelling')
+                if parent:
+                    directories.add(parent)
+                parent = node
+            mode = stat.S_IFMT(item.external_attr >> 16)
+            if item.is_dir():
+                require(mode in (0, stat.S_IFDIR), 'Invalid Mac ZIP directory type')
+                directories.add(parent)
+            else:
+                require(mode in (0, stat.S_IFREG, stat.S_IFLNK), 'Invalid Mac ZIP file type')
+                leaves.add(parent)
             total += item.file_size
             require(total <= 2 * 1024**3, 'Mac ZIP is too large')
             if stat.S_ISLNK(item.external_attr >> 16):
@@ -44,11 +68,7 @@ def preflight_zip(path):
                         stack.pop()
                     elif part != '.':
                         stack.append(part)
-                links.add('/'.join(parts))
-        for name in names:
-            parts = PurePosixPath(name.rstrip('/')).parts
-            require(not any('/'.join(parts[:i]) in links for i in range(1, len(parts))),
-                    'ZIP writes through a symbolic link')
+        require(leaves.isdisjoint(directories), 'ZIP writes through a file or symbolic link')
 
 
 def extract(path, output):
@@ -58,6 +78,26 @@ def extract(path, output):
     for entry in output.rglob('*'):
         if entry.is_symlink():
             require(entry.resolve().is_relative_to(output.resolve()), 'Extracted Mac link escapes root')
+
+
+def verify_extracted_app(archive, app):
+    """Bind the entire extracted app to the ZIP reader used for release metadata."""
+    require(app.is_dir() and not app.is_symlink(), 'Missing extracted Mac application')
+    expected = {item.filename: item for item in archive.infolist()
+                if item.filename.startswith(app.name + '/') and not item.is_dir()}
+    actual = {path.relative_to(app.parent).as_posix(): path for path in app.rglob('*')
+              if path.is_symlink() or not path.is_dir()}
+    require(actual.keys() == expected.keys(), 'Extracted application inventory differs from ZIP')
+    for name, item in expected.items():
+        path = actual[name]
+        if stat.S_ISLNK(item.external_attr >> 16):
+            require(path.is_symlink() and os.readlink(path).encode() == archive.read(item),
+                    'Extracted application link differs from ZIP: ' + name)
+        else:
+            require(not path.is_symlink() and path.is_file(), 'Expected regular file: ' + name)
+            with archive.open(item) as stream:
+                require(hashlib.file_digest(stream, 'sha256').hexdigest() == digest(path),
+                        'Extracted application file differs from ZIP: ' + name)
 
 
 def code_hash(path, temporary):

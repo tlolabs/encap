@@ -71,7 +71,11 @@ impl SaveCache {
                 ProjectDirs::from("com", "TLO Labs", "EnCap")
                     .map(|dirs| dirs.cache_dir().to_path_buf())
             })?;
-        Some(base_dir.join("save-index-v1").join(format!("{key:x}.json")))
+        Some(
+            base_dir
+                .join("save-index-v1")
+                .join(format!("{}.json", hex::encode(key))),
+        )
     }
 
     pub(super) fn read(archive: &Path) -> Option<Self> {
@@ -267,7 +271,7 @@ pub(super) fn write_archive(
                 return None;
             }
             let manifest = archive.by_index(archive.len() - 1).ok()?;
-            if manifest.name() != "manifest.json" {
+            if manifest.name().ok()? != "manifest.json" {
                 return None;
             }
             let offset = manifest.header_start();
@@ -276,7 +280,7 @@ pub(super) fn write_archive(
             // externally generated ZIP. Never truncate through a media member.
             for file in &plan.files {
                 let entry = archive.by_name(&file.stored).ok()?;
-                if entry.data_start().checked_add(entry.compressed_size())? > offset {
+                if entry.data_start()?.checked_add(entry.compressed_size())? > offset {
                     return None;
                 }
             }
@@ -521,7 +525,7 @@ mod tests {
             let mut entry = original.by_index(index).unwrap();
             writer
                 .start_file(
-                    entry.name(),
+                    entry.name().unwrap(),
                     SimpleFileOptions::default()
                         .compression_method(zip::CompressionMethod::Deflated),
                 )

@@ -1,6 +1,18 @@
 import ast, json, os, subprocess, sys, tempfile, textwrap, unittest
 from pathlib import Path
 class PackagePolicy(unittest.TestCase):
+ def test_windows_qt_uses_control_inventory_for_both_architectures(self):
+  from weekly_package import windows_qt_prefix
+  control=Path(__file__).resolve().parents[2]
+  inventory=json.loads((control/'qt/dependency-inventory.json').read_text())
+  version=inventory['qt_ci_windows_version']
+  workflow=(control/'.github/workflows/weekly-release-smoke.yml').read_text()
+  self.assertIn('../control/qt/dependency-inventory.json',workflow)
+  self.assertIn('.qt_ci_windows_version',workflow)
+  for machine,host,kit in [('arm64','windows_arm64','msvc2022_arm64'),('x64','windows','msvc2022_64')]:
+   with self.subTest(machine=machine):
+    self.assertIn(f'install-qt {host} desktop $qtVersion win64_{kit} --outputdir Qt',workflow)
+    self.assertEqual(windows_qt_prefix(Path('source'),machine),Path('source')/'Qt'/version/kit)
  def test_native_final_bytes(self):
   p=Path(__file__).with_name('weekly_package.py');text=p.read_text();ast.parse(text)
   for required in ['Native target mismatch','Tag/version/source mismatch','verify_weekly_windows.ps1','runtime.validate(target,binary','shutil.unpack_archive','--appimage-extract','test_native_startup.py','validate-tools']:

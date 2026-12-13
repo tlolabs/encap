@@ -314,10 +314,9 @@ fn reopened_project_with_psd_cover_exports_complete_audio_and_metadata() {
             s("rawvideo"),
             s("-"),
         ]);
-        assert!(!cover_pixels.is_empty());
-        assert!(cover_pixels
-            .chunks_exact(3)
-            .all(|pixel| pixel == [255, 0, 0]));
+        let (pixels, trailing) = cover_pixels.as_chunks::<3>();
+        assert!(!pixels.is_empty() && trailing.is_empty());
+        assert!(pixels.iter().all(|pixel| *pixel == [255, 0, 0]));
         let duration = probe["format"]["duration"]
             .as_str()
             .unwrap()

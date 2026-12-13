@@ -432,7 +432,7 @@ fn preflight(archive: &mut zip::ZipArchive<File>) -> Result<()> {
     let mut manifest = false;
     for index in 0..archive.len() {
         let file = archive.by_index(index)?;
-        let name = file.name().to_string();
+        let name = file.name()?;
         let path = safe_stored_path(&name)?;
         if !seen.insert(path.clone()) {
             return Err(EncapError::Message(
@@ -497,7 +497,7 @@ fn extract(
     let mut total = 0_u64;
     for index in 0..archive.len() {
         let member = archive.by_index(index)?;
-        let relative = safe_stored_path(member.name())?;
+        let relative = safe_stored_path(&member.name()?)?;
         let target = root.join(relative);
         if member.is_dir() {
             fs::create_dir_all(&target).map_err(|source| EncapError::Write {

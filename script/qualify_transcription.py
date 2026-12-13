@@ -142,6 +142,14 @@ def main():
     label = "intel" if system == "macos" and machine == "x86_64" else "x64" if machine == "x86_64" else machine
     report = {"schema": 1, "target": system + "-" + label, "runtime_files": runtime_files, ("application_sha256" if args.application else "engine_sha256"): hashlib.sha256(engine.read_bytes()).hexdigest(),
               "native_environment": {"system": platform.system(), "machine": platform.machine(), "version": platform.platform()}}
+    # Sealing the bundle changes the main Mach-O signature, and thus its
+    # raw hash. A hash of the final executable cannot be embedded in a
+    # resource that signature seals. Detached reports retain raw hashes.
+    if args.application and app_layout and args.output.resolve().is_relative_to(runtime_root):
+        from verify_macos_qualification import code_hash
+        with tempfile.TemporaryDirectory() as directory:
+            report.update(schema=2, tested_application_sha256=report.pop("application_sha256"),
+                          application_code_sha256=code_hash(engine, Path(directory)))
     try:
         report.update(qualify(diagnostic, args.model, args.install_model))
     except Exception as error:

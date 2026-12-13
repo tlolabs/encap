@@ -18,12 +18,11 @@ in `/private/tmp/encap-linked-20261116-dc1e968`. The pre-existing `BUGFIX_REPORT
 `helpers/avid_transcriber/VERIFICATION.md` are preserved, not current qualification.
 The sibling Core checkout contained unrelated working changes and was not consumed.
 
-Remote and local `v0.4.0` resolve to immutable
-`dd112d497b68df6786f49a71b3611f7f32f090e9`; there was no newer remote version tag
-when checked. Rust Core uses `=0.4.0` and the portable transcription crate uses its actual `=0.1.0` package version at that revision.
+For EnCAP 2.0.16, Core `v0.4.7` resolves to
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. Rust Core uses `=0.4.7` and the portable transcription crate uses its actual `=0.1.0` package version at that revision.
 `Cargo.lock` and the independent Swift source snapshot match that source. The
 Swift archive SHA-256 is
-`76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3`.
+`4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a`.
 The manifest/verifier authenticate every vendored file; `Package.resolved` retains
 Core's immutable provider dependencies. No reproducible build uses a sibling path
 or a moving branch. Core's old executable handoff is historical only.
@@ -109,7 +108,7 @@ runtime source revision; that corresponding-source limitation is disclosed and
 does not become an invented upstream pin or a distribution qualification.
 
 Source builds require the upstream target compiler/SDK prerequisites and pinned
-CMake 3.31.6 for x265. An explicit `--prefix` override passes the same source,
+CMake 4.5.1 for x265. An explicit `--prefix` override passes the same source,
 recipe, target, profile, archive/hash and license checks. It is not PATH/system
 FFmpeg discovery. Older SDK spec hashes are retained with their actual identity;
 only the immutable upstream validator's selected-recipe equivalence is accepted.

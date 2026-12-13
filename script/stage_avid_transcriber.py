@@ -12,6 +12,9 @@ import subprocess
 import tempfile
 import plistlib
 
+AVID_RESOURCES = (Path(__file__).resolve().parents[1] / "vendor/avid-core-transcription/apple"
+                  / "AVIDTranscription/Sources/AVIDTranscription/Resources")
+
 
 def stage_licenses(checkouts: Path, resolved: Path, destination: Path):
     pins = json.loads(resolved.read_text())["pins"]
@@ -140,13 +143,18 @@ def stage(binary_directory: Path, destination: Path, checkouts=None, resolved=No
     if not library.is_file() or library.is_symlink():
         raise ValueError("Built libEnCAPTranscription.dylib is missing or linked")
     resources = sorted(binary_directory.glob("*.bundle"))
-    if not any(p.name == "models.json" for bundle in resources for p in bundle.rglob("models.json")):
-        raise ValueError("Shared AVID catalog resource is missing; do not ship this linked module")
-    if not any(p.suffix == ".metallib" for bundle in resources for p in bundle.rglob("*.metallib")):
-        raise ValueError("MLX Metal resources are missing; use the swiftbuild build system")
     for resource in resources:
         if resource.is_symlink() or any(p.is_symlink() for p in resource.rglob("*")):
             raise ValueError("Linked Swift resource path is not an owned build product")
+    core = binary_directory / "AVIDTranscription_AVIDTranscription.bundle/Contents/Resources"
+    if not (core / "models.json").is_file():
+        raise ValueError("Shared AVID catalog resource is missing; do not ship this linked module")
+    privacy = core / "PrivacyInfo.xcprivacy"
+    if not privacy.is_file() or plistlib.loads(privacy.read_bytes()) != plistlib.loads(
+            (AVID_RESOURCES / privacy.name).read_bytes()):
+        raise ValueError("Shared AVID privacy manifest is missing or differs from the source snapshot")
+    if not any(p.suffix == ".metallib" for bundle in resources for p in bundle.rglob("*.metallib")):
+        raise ValueError("MLX Metal resources are missing; use the swiftbuild build system")
     metadata_destination = destination.parent / "EnCAPTranscription-metadata"
     destination.parent.mkdir(parents=True, exist_ok=True)
     marker = metadata_destination / "encap-transcription-resources.json"
@@ -168,8 +176,8 @@ def stage(binary_directory: Path, destination: Path, checkouts=None, resolved=No
             stage_licenses(checkouts, resolved, resource_root / "AVIDTranscriptionLicenses")
         (resource_root / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleExecutable": "EnCAPTranscription", "CFBundleIdentifier": "com.tlolabs.encap.transcription",
-            "CFBundleName": "EnCAPTranscription", "CFBundlePackageType": "FMWK", "CFBundleVersion": "2.0.15",
-            "CFBundleShortVersionString": "2.0.15", "CFBundleSupportedPlatforms": ["MacOSX"], "LSMinimumSystemVersion": "14.0"}))
+            "CFBundleName": "EnCAPTranscription", "CFBundlePackageType": "FMWK", "CFBundleVersion": "2.0.16",
+            "CFBundleShortVersionString": "2.0.16", "CFBundleSupportedPlatforms": ["MacOSX"], "LSMinimumSystemVersion": "14.0"}))
         runtime = relocate_module(executable, payload)
         for bundle in sorted(resource_root.glob("*.bundle")):
             subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(bundle)], check=True)
@@ -180,9 +188,9 @@ def stage(binary_directory: Path, destination: Path, checkouts=None, resolved=No
         metadata.mkdir()
         report = {"schema": 1, "scope": "encap_linked_transcription_staging", "layout": "macos-versioned-framework-v1",
             "platform": "macos-arm64", "minimum_macos": "14.0", "model_weights_bundled": False, "abi_version": 1, "schema_version": 1,
-            "source_commit": "dd112d497b68df6786f49a71b3611f7f32f090e9",
-            "snapshot_sha256": "76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3",
-            "source_manifest_sha256": "7dcb2311c335a8b06fb91e160ee8441337a02ddb17b8b03fb14c1f3a0f110a27",
+            "source_commit": "385b976ef9a7441ac88512b8d490933dd820ddf6",
+            "snapshot_sha256": "4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a",
+            "source_manifest_sha256": "407c34ddc5275d38dca6b931c589fd60a175818eaf6d853a34e91f43941e989b",
             "swift_runtime": runtime,
             "library_code_sha256": {p.relative_to(payload).as_posix(): code_identity(p) for p in [executable, *sorted((payload / "Frameworks").glob("*.dylib"))]},
             "files": [{"path": p.relative_to(payload).as_posix(), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size}

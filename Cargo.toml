@@ -15,31 +15,29 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "2.0.15"
+version = "2.0.16"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/tlolabs/encap"
 
 [workspace.dependencies]
 # Core owns linked media; no production legacy-subprocess feature is enabled.
-avid-core = { git = "https://github.com/tlolabs/avid-core.git", rev = "dd112d497b68df6786f49a71b3611f7f32f090e9", version = "=0.4.0" }
-base64 = "0.22.1"
-clap = { version = "4.5.47", features = ["derive"] }
-ctrlc = { version = "3.5.2", features = ["termination"] }
+avid-core = { git = "https://github.com/tlolabs/avid-core.git", rev = "385b976ef9a7441ac88512b8d490933dd820ddf6", version = "=0.4.7" }
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = { version = "3.5.4", features = ["termination"] }
 directories = "6.0.0"
-ring = "0.17.14"
-serde = { version = "1.0.219", features = ["derive"] }
-serde_json = "1.0.143"
-sha2 = "0.10.9"
-tempfile = "3.21.0"
-thiserror = "2.0.16"
-tracing = "0.1.41"
-tracing-appender = "0.2.3"
-tracing-subscriber = { version = "0.3.20", features = ["env-filter", "fmt"] }
-time = { version = "0.3.55", features = ["formatting"] }
-uuid = { version = "1.18.1", features = ["v4", "serde"] }
-zip = { version = "4.6.0", default-features = false, features = ["deflate"] }
+hex = "0.4.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+tracing-appender = "0.2.5"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [profile.release]
 lto = "thin"

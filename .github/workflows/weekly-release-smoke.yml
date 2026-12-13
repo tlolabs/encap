@@ -77,7 +77,7 @@ jobs:
       run:
         working-directory: source
     env:
-      RUSTUP_TOOLCHAIN: "1.100.0"
+      RUSTUP_TOOLCHAIN: "1.100.1"
       CARGO_TERM_COLOR: always
       SMOKE_TARGET: ${{ matrix.target }}
       ENCAP_RELEASE: "1"
@@ -97,9 +97,9 @@ jobs:
           persist-credentials: false
 
       - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
 
       - name: Install Linux build and display dependencies
         run: |
@@ -111,7 +111,7 @@ jobs:
             xvfb xauth dbus-x11
       - name: Provision exact linked library sources and SDK
         run: |
-          python3 -m pip install cmake==3.31.6
+          python3 -m pip install cmake==4.5.1
           python3 ../control/.github/scripts/weekly_package.py prepare-linked --source . --target "$SMOKE_TARGET" --tag '${{ matrix.tag }}' --sha '${{ matrix.sha }}'
       - name: Build Linux engine and Qt application
         run: |
@@ -153,7 +153,7 @@ jobs:
           RELEASE_SHA: ${{ matrix.sha }}
         run: python ../control/.github/scripts/weekly_package.py finish --source . --target "$SMOKE_TARGET" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA"
       - name: Preserve independently verified download
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: weekly-${{ matrix.tag }}-${{ matrix.target }}
           path: source/dist/weekly/*
@@ -174,7 +174,7 @@ jobs:
       run:
         working-directory: source
     env:
-      RUSTUP_TOOLCHAIN: "1.100.0"
+      RUSTUP_TOOLCHAIN: "1.100.1"
       CARGO_TERM_COLOR: always
       SMOKE_TARGET: ${{ matrix.target }}
       ENCAP_RELEASE: "1"
@@ -194,25 +194,30 @@ jobs:
           persist-credentials: false
 
       - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
 
       - name: Install native Windows Qt
         shell: pwsh
         run: |
-          python -m pip install aqtinstall==3.3.0
+          # aqt 3.3.0 cannot resolve Qt's split Windows x64 repository layout.
+          python -m pip install 'aqtinstall @ git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
           if ($LASTEXITCODE -ne 0) { throw 'aqt installation failed' }
+          $qtVersion = (Get-Content -Raw ../control/qt/dependency-inventory.json | ConvertFrom-Json).qt_ci_windows_version
           if ($env:SMOKE_TARGET -eq 'windows-arm64') {
-            python -m aqt install-qt windows_arm64 desktop 6.10.3 win64_msvc2022_arm64 --outputdir Qt
+            python -m aqt install-qt windows_arm64 desktop $qtVersion win64_msvc2022_arm64 --outputdir Qt
           } else {
-            python -m aqt install-qt windows desktop 6.10.3 win64_msvc2022_64 --outputdir Qt
+            python -m aqt install-qt windows desktop $qtVersion win64_msvc2022_64 --outputdir Qt
           }
           if ($LASTEXITCODE -ne 0) { throw 'Qt installation failed' }
+          $qtName = if ($env:SMOKE_TARGET -eq 'windows-arm64') { 'msvc2022_arm64' } else { 'msvc2022_64' }
+          $qtPrefix = (Resolve-Path "Qt/$qtVersion/$qtName").Path
+          "ENCAP_QT_PREFIX=$qtPrefix" >> $env:GITHUB_ENV
       - name: Provision exact linked library sources and SDK
         shell: pwsh
         run: |
-          python -m pip install cmake==3.31.6
+          python -m pip install cmake==4.5.1
           if ($LASTEXITCODE -ne 0) { throw 'Pinned CMake installation failed' }
           python ../control/.github/scripts/weekly_package.py prepare-linked --source . --target "$env:SMOKE_TARGET" --tag '${{ matrix.tag }}' --sha '${{ matrix.sha }}'
           if ($LASTEXITCODE -ne 0) { throw 'Verified GNU/gnullvm linked SDK unavailable; no MSVC static archive substitution is permitted' }
@@ -223,8 +228,7 @@ jobs:
           $arm = $env:SMOKE_TARGET -eq 'windows-arm64'
           $target = if ($arm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
           $architecture = if ($arm) { 'ARM64' } else { 'x64' }
-          $qtName = if ($arm) { 'msvc2022_arm64' } else { 'msvc2022_64' }
-          $qtPrefix = (Resolve-Path "Qt/6.10.3/$qtName").Path
+          $qtPrefix = $env:ENCAP_QT_PREFIX
           rustup show; Check-Exit
           rustup target add $target; Check-Exit
           if (Test-Path include/encap_app.h) {
@@ -246,8 +250,7 @@ jobs:
         run: |
           $arm = $env:SMOKE_TARGET -eq 'windows-arm64'
           $target = if ($arm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
-          $qtName = if ($arm) { 'msvc2022_arm64' } else { 'msvc2022_64' }
-          $qtPrefix = (Resolve-Path "Qt/6.10.3/$qtName").Path
+          $qtPrefix = $env:ENCAP_QT_PREFIX
           $env:PATH = "$qtPrefix/bin;$env:PATH"
           $env:QT_PLUGIN_PATH = "$qtPrefix/plugins"
           if (-not (Test-Path include/encap_app.h)) { $env:ENCAP_TEST_ENGINE = (Resolve-Path "target/$target/release/encap-engine.exe").Path }
@@ -277,7 +280,7 @@ jobs:
           RELEASE_SHA: ${{ matrix.sha }}
         run: python ../control/.github/scripts/weekly_package.py finish --source . --target "$SMOKE_TARGET" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA"
       - name: Preserve independently verified download
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: weekly-${{ matrix.tag }}-${{ matrix.target }}
           path: source/dist/weekly/*
@@ -301,7 +304,7 @@ jobs:
           path: control
           persist-credentials: false
       - name: Download only this target's successful verification artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: weekly-${{ matrix.tag }}-${{ matrix.target }}
           path: verified

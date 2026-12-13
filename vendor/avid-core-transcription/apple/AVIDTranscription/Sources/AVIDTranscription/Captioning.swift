@@ -85,16 +85,10 @@ public enum CaptionBuilder {
         guard transcript.hasCompleteWordTiming else { throw TranscriptionError.missingWordTiming }
 
         var words: [TranscriptWord] = []
-        var lastSourceStart: Double?
-        for word in transcript.segments.flatMap(\.words) {
+        for word in transcript.segments.flatMap(\.words) where word.hasVisibleText {
             guard let start = word.startSeconds, let end = word.endSeconds else {
                 throw TranscriptionError.missingWordTiming
             }
-            if let lastSourceStart, start < lastSourceStart {
-                throw TranscriptionError.invalidTimestamp("words must be ordered by source start time")
-            }
-            lastSourceStart = start
-            guard !word.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
             let trimEnd = window.sourceEndSeconds ?? .infinity
             guard end >= window.sourceStartSeconds, start < trimEnd,
                   !(end == window.sourceStartSeconds && start < end) else { continue }
@@ -146,7 +140,10 @@ public enum CaptionBuilder {
     }
 
     private static func joinedText(_ words: [TranscriptWord], language: String?) -> String {
-        let languageCode = language?.lowercased().split(separator: "-").first.map(String.init)
+        // Apple locale identifiers can have underscore-separated subtags and @ keywords.
+        let languageCode = language?
+            .split(maxSplits: 1, omittingEmptySubsequences: false) { $0 == "-" || $0 == "_" || $0 == "@" }
+            .first?.lowercased()
         let normallyUnspaced = ["zh", "ja", "th", "lo", "km", "my"].contains(languageCode ?? "")
         var result = ""
         for word in words {

@@ -1,9 +1,9 @@
 # Linked AVID Core transcription in EnCAP
 
-EnCAP pins immutable Core `v0.4.0`, commit
-`dd112d497b68df6786f49a71b3611f7f32f090e9`. The separate Swift source export contains
-38 unmodified files; its deterministic archive SHA-256 is
-`76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3`.
+EnCAP pins immutable Core `v0.4.7`, commit
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. The separate Swift source export contains
+41 unmodified files; its deterministic archive SHA-256 is
+`4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a`.
 `vendor/AVID_CORE_TRANSCRIPTION_SOURCE_MANIFEST.json` and
 `script/verify_avid_snapshot.rb` authenticate the export, while the adapter's
 `Package.resolved` retains the actual SDK revisions. No build needs an adjacent
@@ -23,7 +23,7 @@ Apple catalog, installation/resume, verified import/removal, inference and
 alignment remain in the unmodified `AVIDTranscription` and
 `AVIDTranscriptionEngines` Swift libraries. The optional module is loaded only on
 Apple silicon/macOS 14+, from `Contents/Frameworks/EnCAPTranscription.framework`, with its
-SwiftPM catalog, SDK and Metal bundles. The macOS 13 base application and Intel
+SwiftPM catalog, privacy manifest, SDK and Metal bundles. The macOS 13 base application and Intel
 media/project support do not gain a launch dependency on it. A debug-only
 `ENCAP_AVID_TRANSCRIPTION_LIBRARY` override names one explicit absolute developer
 library; it establishes no production artifact provenance.
@@ -39,7 +39,10 @@ native qualification; source portability alone is not target qualification.
 
 ## Capability and verification matrix
 
-| Target / provider | Implemented application path | Current EnCAP verification / limitation |
+The inference results below apply to the original Core 0.4.0 diagnostic runs.
+Each new release requires fresh evidence for the packaged module and model.
+
+| Target / provider | Implemented application path | Prior verification / limitation |
 | --- | --- | --- |
 | macOS ARM64/macOS 14+, full Whisper large-v3 | Optional linked WhisperKit module; quality default | Adapter builds and contract/provenance tests pass; no new full-model inference run |
 | macOS ARM64/macOS 14+, Whisper Turbo | Same module, explicit Turbo selection | Adapter build/contracts; no new actual Turbo inference |
@@ -82,7 +85,14 @@ saved text or manufacture timings; no animation or burned-in captions were added
 
 ## Lifetime, testing and unresolved qualification
 
-Before loading Swift, Rust checks the bounded original source/ABI/platform receipt, complete resource inventory and hashes, including the required Core catalog and MLX metallib. Missing/corrupt resources return an error before SwiftPM can evaluate its fatal resource accessor. Packaging records normalized dylib code identities; after signing, the binder verifies unchanged code and binds the new raw dylib/signature bytes to the original receipt. Runtime verification launches no integrity helper.
+Staging checks the Core bundle's `PrivacyInfo.xcprivacy` against the verified
+Swift source export. Before loading Swift, Rust verifies the source, ABI and
+platform receipt and hashes the complete resource inventory, including the
+catalog, privacy manifest and MLX metallib. Missing or corrupt resources return
+an error before SwiftPM can evaluate its fatal resource accessor. Packaging
+records normalized dylib code identities. After signing, the binder verifies
+unchanged code and binds the new raw dylib and signature bytes to the original
+receipt. Runtime verification launches no integrity helper.
 
 Every inference invocation owns a token and retained request/resources until
 blocking execution returns. Swift provider progress first enters a copied queue;

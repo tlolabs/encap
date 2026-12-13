@@ -4,6 +4,7 @@ import json
 import hashlib
 import io
 import plistlib
+import subprocess
 import tempfile
 import tarfile
 import unittest
@@ -120,9 +121,71 @@ class PublicationTests(unittest.TestCase):
             with zipfile.ZipFile(package, 'a') as archive:
                 archive.writestr('EnCap.app/Contents/Resources/EnCAPLinked/build-receipt.json', '{}')
             with patch('linked_runtime.verify_stage') as verify:
-                with self.assertRaisesRegex(ValueError, 'Duplicate or oversized'):
+                with self.assertRaisesRegex(ValueError, 'duplicate Mac ZIP entry'):
                     publisher.verify_package(package, VERSION, 'macos-arm64')
             verify.assert_not_called()
+
+    def test_mac_identity_alias_rejected_before_release_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for make_package in (self.mac_package, self.linked_mac_package):
+                package = make_package(Path(directory))
+                with zipfile.ZipFile(package, 'a') as archive:
+                    archive.writestr('EnCap.app/Contents/info.plist', b'conflicting identity')
+                with self.assertRaisesRegex(ValueError, 'Ambiguous Mac ZIP path'):
+                    publisher.verify_package(package, VERSION, 'macos-arm64')
+
+    def test_sealed_report_requires_signer_and_matching_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / 'fixture.zip'
+            report = dict(schema=2, status='passed', target='macos-arm64',
+                          tested_application_sha256=hashlib.sha256(b'before signing').hexdigest(),
+                          application_code_sha256='a' * 64)
+            with zipfile.ZipFile(package, 'w') as archive:
+                archive.writestr('EnCap.app/Contents/MacOS/EnCap', b'after signing')
+                archive.writestr('EnCap.app/Contents/Resources/transcription-qualification.json',
+                                 json.dumps(report))
+
+            with zipfile.ZipFile(package) as archive, \
+                    patch('verify_macos_qualification.extract',
+                          side_effect=lambda _, dest: archive.extractall(dest)), \
+                    patch('verify_macos_qualification.code_hash', return_value='a' * 64) as digest, \
+                    patch.object(subprocess, 'run') as sign:
+                publisher.verify_sealed_application(package, archive, report)
+                command = sign.call_args.args[0]
+                self.assertEqual(command[:5], ['codesign', '--verify', '--deep', '--strict', '-R'])
+                self.assertIn('com.tlolabs.encap', command[5])
+                self.assertIn('VR64M92P2M', command[5])
+                self.assertTrue(sign.call_args.kwargs['check'])
+                digest.return_value = 'b' * 64
+                with self.assertRaisesRegex(ValueError, 'another application'):
+                    publisher.verify_sealed_application(package, archive, report)
+                sign.side_effect = subprocess.CalledProcessError(1, 'codesign')
+                with self.assertRaises(subprocess.CalledProcessError):
+                    publisher.verify_sealed_application(package, archive, report)
+
+    def test_sealed_report_rejects_other_extracted_content_before_codesign(self):
+        report = {'tested_application_sha256': 'a' * 64}
+        prefix = 'EnCap.app/Contents/'
+        paths = ('Info.plist', 'Resources/update-config.json', 'Frameworks/libencap_app.dylib',
+                 'Resources/EnCAPLinked/build-receipt.json')
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / 'fixture.zip'
+            with zipfile.ZipFile(package, 'w') as archive:
+                archive.writestr(prefix + 'MacOS/EnCap', b'executable')
+                archive.writestr(prefix + 'Resources/transcription-qualification.json', json.dumps(report))
+                for name in paths:
+                    archive.writestr(prefix + name, b'original')
+            with zipfile.ZipFile(package) as archive, patch.object(subprocess, 'run') as sign:
+                for name in (*paths, 'Resources/unexpected'):
+                    def extract_changed(_, dest):
+                        archive.extractall(dest)
+                        (dest / prefix / name).write_bytes(b'mismatch')
+
+                    with self.subTest(name=name), patch('verify_macos_qualification.extract',
+                                                       side_effect=extract_changed):
+                        with self.assertRaisesRegex(ValueError, 'differs from ZIP'):
+                            publisher.verify_sealed_application(package, archive, report)
+                sign.assert_not_called()
 
     def test_linked_transcription_report_binds_versioned_framework_and_swift_runtime(self):
         with tempfile.TemporaryDirectory() as temporary:

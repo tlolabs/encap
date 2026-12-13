@@ -6,7 +6,12 @@ they are not bundled in the application.
 
 ## FFmpeg, ffprobe, and codec libraries
 
-EnCAP packages the matched FFmpeg and ffprobe 9.0.1 runtime built from verified
+EnCAP links FFmpeg 9.1 through AVID Core 0.4.7. The Apple GPL profile
+includes x264, x265 4.4 and zlib 1.4. The linked runtime includes the selected
+specification, source archives and notices under `Contents/Resources/EnCAPLinked`
+on macOS.
+
+For audio compatibility, EnCAP packages the matched FFmpeg and ffprobe 9.0.1 runtime built from verified
 sources by AVID Core, recipe 7. GPL components are enabled and nonfree components
 are disabled. EnCAP invokes these programs as separate processes.
 
@@ -30,14 +35,14 @@ https://zlib.net/
 
 EnCap Video uses `avid-core` under GPL-3.0-or-later. Its license is distributed as
 `AVID_CORE_LICENSE.txt`. Canonical source: https://github.com/tlolabs/avid-core
-Rust media revision: 8e27a86ec106028d93130de35a35c0eeda7a9ce3 (v0.3.3).
+Rust media revision: 385b976ef9a7441ac88512b8d490933dd820ddf6 (v0.4.7).
 The separately vendored Swift transcription export is identified by archive
-SHA-256 a302200860bde5c47cd4aeabacefedefa30e6112248302925164589ce9f45937.
+SHA-256 4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a.
 Its original GPL license is retained in vendor/avid-core-transcription/LICENSE.
 
 ## AVID Core image-codec dependencies
 
-AVID Core 0.3.3 compiles native JPEG/PNG codecs from pinned source.
+AVID Core 0.4.7 compiles native JPEG/PNG codecs from pinned source.
 This software is based in part on the work of the Independent JPEG Group.
 The full codec licenses, copyright notices, component versions and source
 identities are distributed in `AVIDCoreImageLicenses` beside these notices
@@ -284,7 +289,7 @@ Apache License, Version 2.0.
 
 ## Sparkle
 
-EnCap's macOS application includes the Sparkle 2 update framework.
+EnCap's macOS application includes the Sparkle 2.11.0 update framework.
 
 Copyright (c) 2006-2013 Andy Matuschak.
 Copyright (c) 2009-2013 Elgato Systems GmbH.
@@ -318,13 +323,13 @@ https://github.com/sparkle-project/Sparkle
 
 ## Desktop updater
 
-The independent vendored `tlo-updater` component is GPL-3.0-or-later and has no AVID Core dependency. Its reviewed source digest is recorded in `runtime/updater-source.json`. It uses ring (ISC/MIT/OpenSSL), reqwest (MIT OR Apache-2.0), semver (MIT OR Apache-2.0), fs2 (MIT OR Apache-2.0), serde/serde_json (MIT OR Apache-2.0), base64 (MIT OR Apache-2.0), sha2 (MIT OR Apache-2.0), and tempfile (MIT OR Apache-2.0), with resolved versions in Cargo.lock. Sparkle retains its existing license and distribution notices. Python cryptography is build/release tooling, not a desktop runtime dependency.
+The independent vendored `tlo-updater` component is GPL-3.0-or-later and has no AVID Core dependency. Its file hashes are recorded in `updater/SNAPSHOT.json`. It uses ring (ISC/MIT/OpenSSL), reqwest (MIT OR Apache-2.0), semver (MIT OR Apache-2.0), fs2 (MIT OR Apache-2.0), serde/serde_json (MIT OR Apache-2.0), base64 (MIT OR Apache-2.0), hex and sha2 (MIT OR Apache-2.0), and tempfile (MIT OR Apache-2.0), with resolved versions in Cargo.lock. Sparkle retains its existing license and distribution notices. Python cryptography is build/release tooling, not a desktop runtime dependency.
 
 
 ## Shared Qt desktop frontend
 
 Windows/Linux and the internal Apple Silicon reference link Qt 6 **Core, Gui,
-and Widgets** dynamically. Windows CI uses Qt **6.10.3** (minimum supported 6.4); other hosts record
+and Widgets** dynamically. Windows CI uses Qt **6.12.1** (minimum supported 6.4); other hosts record
 their installed Qt version at package qualification. The application chooses
 Qt's **GPL-3.0-only** option, compatible with EnCap's GPL-3.0-or-later source.
 Distributed Qt platform, style, image-format, and optional Linux integration
@@ -339,15 +344,16 @@ source procedure and third-party plugin dependencies. Upstream source and
 license terms: <https://code.qt.io/cgit/qt/qtbase.git/> and
 <https://www.qt.io/licensing/open-source-lgpl-obligations>.
 
-The preview device adapter vendors miniaudio **0.11.23** from the upstream tag:
-<https://github.com/mackron/miniaudio/tree/0.11.23>. We select its MIT-0 option
+The preview device adapter vendors miniaudio **0.11.26** from the upstream tag:
+<https://github.com/mackron/miniaudio/tree/0.11.26>. We select its MIT-0 option
 (the upstream file calls it “MIT No Attribution”); the complete dual-license text
 is retained in `desktop/vendor/miniaudio.LICENSE` and distributed with the app.
 The unmodified upstream header SHA-256 is
-`7e4f3f13c8fe66df2080ac3dd12a89193e3c2463cb7f067c798abd7331cd8ee6`.
-The vendored header at `desktop/vendor/miniaudio.h` defines `#define MA_NO_ENCODING`
-for EnCap's read-only playback adapter, with reviewed local hash
-`e5cb323cec7932d068a225d7c84f8b895caa7027b6b052fe0085e825c323a730`.
+`6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e`.
+The vendored header at `desktop/vendor/miniaudio.h` retains local overflow
+checks for buffer sizes and frame counts. The playback adapter defines
+`MA_NO_ENCODING` before including it. The vendored header SHA-256 is
+`9764a730cdf1c4486ddb70b4d43224afcba257f022323630460b6b61977a39f0`.
 
 Linux media-session integration dynamically links the system GLib/GIO libraries
 under LGPL-2.1-or-later. No GTK, libadwaita, GStreamer or WinUI runtime remains.
@@ -359,9 +365,9 @@ The exact source snapshot and SDK pins are recorded in `vendor/README.md` and
 `vendor/AVID_CORE_TRANSCRIPTION_SOURCE_MANIFEST.json`. Direct engine pins:
 
 - Argmax OSS / WhisperKit: `9f99b5cb6a907730543823ad271b82532782a899` (MIT).
-- FluidAudio: `ee78635d23d52379117554ba72358b65a0612447` (Apache-2.0).
-- MLX Audio Swift: `df2a2546705f50ca267037702a34cd63aa6e35a6` (MIT).
-- MLX Swift: exact `0.33.0` (MIT), resolved revision retained in Package.resolved.
+- FluidAudio: `a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb` (Apache-2.0).
+- MLX Audio Swift: `ea001a1087a813abd1d73d7267fb9f807bddb319` (MIT).
+- MLX Swift: exact `0.33.1` (MIT), resolved revision retained in Package.resolved.
 
 Complete SDK attributions, including the adapted Whisper tokenizer, are retained
 in `vendor/avid-core-transcription/apple/AVIDTranscriptionEngines/THIRD_PARTY_NOTICES.md`.

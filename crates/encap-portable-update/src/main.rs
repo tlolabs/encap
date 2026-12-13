@@ -5,7 +5,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -59,8 +59,10 @@ fn run() -> Result<()> {
         .parent()
         .ok_or("Missing installation parent")?;
     let lock_name = format!(
-        ".encap-install-{:x}.lock",
-        Sha256::digest(request.install.to_string_lossy().to_uppercase().as_bytes())
+        ".encap-install-{}.lock",
+        hex::encode(Sha256::digest(
+            request.install.to_string_lossy().to_uppercase().as_bytes()
+        ))
     );
     let lock = OpenOptions::new()
         .create(true)
@@ -147,8 +149,15 @@ fn run() -> Result<()> {
 fn verify_hash(path: &Path, expected: &str) -> Result<()> {
     let mut input = File::open(path)?;
     let mut hash = Sha256::new();
-    io::copy(&mut input, &mut hash)?;
-    let actual = format!("{:x}", hash.finalize());
+    let mut buffer = [0u8; 65536];
+    loop {
+        let count = input.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    let actual = hex::encode(hash.finalize());
     if !actual.eq_ignore_ascii_case(expected) {
         return Err("Update bytes changed after authentication".into());
     }
@@ -196,7 +205,7 @@ fn extract(package: &Path, stage: &Path) -> Result<HashSet<String>> {
     let mut total = 0u64;
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
-        let name = entry.name().to_string();
+        let name = entry.name()?;
         let relative = safe_name(name.trim_end_matches('/'))?;
         if entry
             .unix_mode()
@@ -378,9 +387,14 @@ mod tests {
     #[test]
     fn hash_rejects_changed_bytes() {
         let path = std::env::temp_dir().join(format!("encap-portable-test-{}", std::process::id()));
-        fs::write(&path, b"package").unwrap();
-        assert!(verify_hash(&path, &format!("{:x}", Sha256::digest(b"package"))).is_ok());
-        assert!(verify_hash(&path, &format!("{:x}", Sha256::digest(b"different"))).is_err());
+        // Exercise a partial second read against an independently computed SHA-256.
+        let expected = "3266304f31be278d06c3bd3eb9aa3e00c59bedec0a890de466568b0b90b0e01f";
+        let mut bytes = vec![0u8; 65537];
+        fs::write(&path, &bytes).unwrap();
+        assert!(verify_hash(&path, expected).is_ok());
+        *bytes.last_mut().unwrap() = 1;
+        fs::write(&path, &bytes).unwrap();
+        assert!(verify_hash(&path, expected).is_err());
         fs::remove_file(path).unwrap();
     }
 }

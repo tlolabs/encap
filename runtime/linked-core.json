@@ -2,11 +2,11 @@
   "schema": 1,
   "kind": "encap-linked-core-source",
   "repository": "https://github.com/tlolabs/avid-core.git",
-  "version": "0.4.0",
-  "revision": "dd112d497b68df6786f49a71b3611f7f32f090e9",
+  "version": "0.4.7",
+  "revision": "385b976ef9a7441ac88512b8d490933dd820ddf6",
   "abi_version": 1,
   "schema_version": 1,
-  "spec_sha256": "dff19991aa7d8ebb81cda7102c6622b1e4d1c303c95a19dda3bf8b4db136794a",
+  "spec_sha256": "400e12ab9f2b9822a51d408dcb62a9e8ae567c51e4b925674be997834cfc0b32",
   "artifact_status": "source-build-only; no compiled linked release assets pinned",
   "native_qualification": "not_run",
   "profiles": {
@@ -20,5 +20,5 @@
     "structured_sample_inspection",
     "waveform_windows"
   ],
-  "binary_validator_sha256": "003ffe2ffebd5f080e06a685f2ff03b282f3f546ee7024e35cba1fd8737d5409"
+  "binary_validator_sha256": "3bf532e032c9d6a9f953c8b80f917f1d83c7c9e32f74af03a9d109b68ff3f78f"
 }

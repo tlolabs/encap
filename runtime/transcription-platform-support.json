@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "AVID Core transcription replacement; base application platforms unchanged",
-  "snapshot_sha256": "76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3",
+  "snapshot_sha256": "4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a",
   "targets": {
     "macos-arm64": {
       "implementation": "optional dynamically loaded linked Swift library, ABI1/schema1; no production helper process",
@@ -9,7 +9,7 @@
       "qualification": "per-artifact direct-library offline inference required; no qualification implied by module smoke",
       "macos_13": "base media/project application retained; optional inference module is not loaded",
       "portable_feature_deployment": "Current verified portable Whisper SDK has macOS14 minimum; do not enable in the macOS13 base application artifact. Optional Apple Swift module is isolated dynamically.",
-      "development_native_evidence": "Actual isolated linked Parakeet and Qwen recognition plus Qwen corrected-text alignment: two successful runs and one cooperative loading cancellation each; callback thread and private staging cleanup verified. Full Whisper large-v3/Turbo actual inference remains unrun."
+      "development_native_evidence": "Historical Core 0.4.0 diagnostics recorded two isolated Parakeet and Qwen recognition runs, Qwen corrected-text alignment and cooperative cancellation. Release qualification requires fresh packaged inference evidence."
     },
     "macos-x86_64": {
       "implementation": "unavailable",
@@ -39,7 +39,7 @@
   },
   "legacy_cache_policy": "No legacy GGML or third-party caches are deleted, converted, or adopted.",
   "publication": "Unverified transcription targets do not publish. Independent verified targets, commits, pushes and other development remain nonblocking.",
-  "source_commit": "dd112d497b68df6786f49a71b3611f7f32f090e9",
+  "source_commit": "385b976ef9a7441ac88512b8d490933dd820ddf6",
   "portable_text_operations": "linked avid-transcription contracts: segment SRT/WebVTT and grouped word captions; no inference SDK required",
-  "portable_inference": "Implemented opt-in portable-whisper adapter using Core recognize_audio and verified model leases, explicit whisper-cpp-tiny-en selection/import/verify/remove. No downloader, forced alignment, Parakeet or Qwen; full Whisper default remains unchanged. Actual macOS ARM64 inference/cancellation/repeat identity test passed; default artifacts omit this feature and all other native targets remain unqualified."
+  "portable_inference": "The opt-in portable-whisper adapter uses Core recognize_audio and verified model leases for explicit whisper-cpp-tiny-en selection, import, verification and removal. It has no downloader, forced alignment, Parakeet or Qwen. Full Whisper remains the default. Historical macOS ARM64 inference and cancellation evidence applies only to the tested build. Default artifacts omit this feature."
 }

@@ -19,7 +19,7 @@ def check():
     for path in inventory['notice_files']:
         assert (ROOT / path).is_file(), f'Missing notice: {path}'
     source = ROOT / 'desktop/vendor/miniaudio.h'
-    assert hashlib.sha256(source.read_bytes()).hexdigest() == 'e5cb323cec7932d068a225d7c84f8b895caa7027b6b052fe0085e825c323a730', 'miniaudio source changed'
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == '9764a730cdf1c4486ddb70b4d43224afcba257f022323630460b6b61977a39f0', 'miniaudio source changed'
     print('Qt Core/Gui/Widgets inventory and miniaudio source match the reviewed dependencies.')
 
 if __name__ == '__main__':

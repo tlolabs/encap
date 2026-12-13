@@ -1,13 +1,13 @@
 # AVID Core transcription source
 
-`avid-core-transcription/` is an unmodified, attributed 38-file export from
-published AVID Core `v0.4.0`, immutable Git commit
-`dd112d497b68df6786f49a71b3611f7f32f090e9`. Each file was read from that commit's
+`avid-core-transcription/` is an unmodified, attributed 41-file export from
+published AVID Core `v0.4.7`, immutable Git commit
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. Each file was read from that commit's
 Git objects; builds do not depend on a mutable sibling checkout or branch.
 
 The deterministic source archive and per-file manifest are retained beside this
 file. Archive SHA-256:
-`76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3`.
+`4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a`.
 The manifest identifies the published source and exact file hashes. It does not
 claim that this export has a separate upstream review; EnCAP's integration review
 and functional checks are recorded with the application release.

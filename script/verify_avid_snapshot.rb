@@ -9,10 +9,10 @@ require 'set'
 root = File.expand_path('..', __dir__)
 vendor = File.join(root, 'vendor')
 manifest_path = File.join(vendor, 'AVID_CORE_TRANSCRIPTION_SOURCE_MANIFEST.json')
-expected_manifest = '7dcb2311c335a8b06fb91e160ee8441337a02ddb17b8b03fb14c1f3a0f110a27'
+expected_manifest = '407c34ddc5275d38dca6b931c589fd60a175818eaf6d853a34e91f43941e989b'
 abort 'AVID Core source manifest integrity check failed' unless Digest::SHA256.file(manifest_path).hexdigest == expected_manifest
 manifest = JSON.parse(File.binread(manifest_path))
-expected_archive = '76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3'
+expected_archive = '4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a'
 abort 'Unexpected AVID Core source identity' unless manifest.fetch('source_bundle_sha256') == expected_archive
 archive = File.join(vendor, 'AVID_CORE_TRANSCRIPTION_SOURCE.tar.gz')
 abort 'AVID Core archive integrity check failed' unless Digest::SHA256.file(archive).hexdigest == expected_archive

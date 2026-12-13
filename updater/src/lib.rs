@@ -209,7 +209,7 @@ pub fn download(mut source: impl Read, mut output: impl Write, asset: &Asset) ->
         hash.update(&buffer[..n]);
         output.write_all(&buffer[..n])?;
     }
-    if total != asset.size || format!("{:x}", hash.finalize()) != asset.sha256 {
+    if total != asset.size || hex::encode(hash.finalize()) != asset.sha256 {
         return Err("Download checksum/size mismatch".into());
     }
     Ok(())

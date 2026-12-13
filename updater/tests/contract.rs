@@ -21,7 +21,7 @@ fn fixture() -> (Config, Manifest) {
         url: "https://github.com/example/fixture/releases/download/v1.10.0/Test.AppImage".into(),
         filename: "Test.AppImage".into(),
         size: DATA.len() as u64,
-        sha256: format!("{:x}", Sha256::digest(DATA)),
+        sha256: hex::encode(Sha256::digest(DATA)),
         platform: "linux".into(),
         architecture: "x86_64".into(),
         minimum_os: "4.18.0".into(),

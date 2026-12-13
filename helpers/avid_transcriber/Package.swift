@@ -11,7 +11,7 @@ let package = Package(
     dependencies: [
         .package(path: "../../vendor/avid-core-transcription/apple/AVIDTranscription"),
         .package(path: "../../vendor/avid-core-transcription/apple/AVIDTranscriptionEngines"),
-        .package(url: "https://github.com/ml-explore/mlx-swift.git", exact: "0.33.0"),
+        .package(url: "https://github.com/ml-explore/mlx-swift.git", exact: "0.33.1"),
     ],
     targets: [
         .target(name: "EnCAPTranscription", dependencies: [

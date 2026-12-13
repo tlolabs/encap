@@ -98,6 +98,10 @@ class NotarizationDefaults(unittest.TestCase):
             script.mkdir()
             for name in ('sign_macos_release.sh', 'qualify_transcription.py'):
                 shutil.copy2(ROOT / 'script' / name, script / name)
+            # The fixture executable is a shell script. Model a stable code
+            # digest separately from the signature appended by the signer.
+            (script / 'verify_macos_qualification.py').write_text(
+                'import hashlib\ndef code_hash(path, temporary): return hashlib.sha256(path.read_bytes()).hexdigest()\n')
             (script / 'linked_runtime.py').write_text('import sys\n# Mock verification only; never qualifies real source.\n')
             (script / 'stage_avid_transcriber.py').write_text('import sys\n# Signature binding mocked only in signing policy fixture.\n')
             (script / 'ffmpeg_runtime.py').write_text(
@@ -155,7 +159,9 @@ elif name == 'codesign':
             contents = path / 'Contents'
             report = json.loads((contents / 'Resources/transcription-qualification.json').read_text())
             assert report['status'] == 'unavailable'
-            assert report['application_sha256'] == hashlib.sha256((contents / 'MacOS/EnCap').read_bytes()).hexdigest()
+            assert report['schema'] == 2
+            assert report['tested_application_sha256'] == hashlib.sha256((contents / 'MacOS/EnCap').read_bytes()).hexdigest()
+            with (contents / 'MacOS/EnCap').open('a') as output: output.write('\\n# enclosing signature\\n')
             assert report['runtime_files']['Frameworks/EnCAPTranscription.framework/Versions/A/Resources/AVIDTranscription.bundle/_CodeSignature/CodeResources']
             for relative, expected in report['runtime_files'].items():
                 assert hashlib.sha256((contents / relative).read_bytes()).hexdigest() == expected
@@ -191,7 +197,9 @@ elif name != 'spctl': raise SystemExit('unexpected tool ' + name)
                 prefix = 'EnCap.app/Contents/'
                 report = json.loads(package.read(prefix + 'Resources/transcription-qualification.json'))
                 self.assertEqual(report['status'], 'unavailable')
-                self.assertEqual(report['application_sha256'], hashlib.sha256(package.read(prefix + 'MacOS/EnCap')).hexdigest())
+                final = package.read(prefix + 'MacOS/EnCap')
+                self.assertNotEqual(report['tested_application_sha256'], hashlib.sha256(final).hexdigest())
+                self.assertEqual(report['application_code_sha256'], hashlib.sha256(final.removesuffix(b'\n# enclosing signature\n')).hexdigest())
                 self.assertIn('Frameworks/EnCAPTranscription.framework/Versions/A/Resources/AVIDTranscription.bundle/_CodeSignature/CodeResources', report['runtime_files'])
                 for relative, expected in report['runtime_files'].items():
                     self.assertEqual(hashlib.sha256(package.read(prefix + relative)).hexdigest(), expected, relative)

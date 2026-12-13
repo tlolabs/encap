@@ -12,6 +12,12 @@ def load(path, name):
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     return module
 
+def windows_qt_prefix(root, machine):
+    inventory = Path(__file__).resolve().parents[2] / 'qt/dependency-inventory.json'
+    version = json.loads(inventory.read_text())['qt_ci_windows_version']
+    kit = {'arm64': 'msvc2022_arm64', 'x64': 'msvc2022_64'}[machine]
+    return root / 'Qt' / version / kit
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument('phase',choices=['prepare-linked','smoke-linked','stage','finish']); p.add_argument('--source',type=Path,required=True); p.add_argument('--target',required=True); p.add_argument('--tag',required=True); p.add_argument('--sha',required=True); a=p.parse_args()
     root=a.source.resolve(); os.chdir(root)
@@ -81,7 +87,7 @@ def main():
         runtime.validate(target,tools,tools/'ffmpeg-runtime',acquired)
         # Deployment logic is trusted workflow control; application inputs remain the tag.
         qt=load((Path(__file__).resolve().parents[2] if linked else root)/'script/build_qt.py','qt'); qt.ROOT=root
-        prefix=root/'Qt/6.10.3'/('msvc2022_arm64' if machine=='arm64' else 'msvc2022_64') if host=='windows' else None
+        prefix=windows_qt_prefix(root, machine) if host=='windows' else None
         qt.build(SimpleNamespace(rid=('win' if host=='windows' else 'linux')+'-'+machine,tools=tools,qt_prefix=prefix,smoke_only=True,run=False))
         return
     out=root/'dist/weekly'; out.mkdir(parents=True,exist_ok=True)

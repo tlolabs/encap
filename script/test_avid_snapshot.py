@@ -1,8 +1,10 @@
 """Authenticate the full vendored source tree, including unmanifested inputs."""
 from contextlib import contextmanager
+import json
 from pathlib import Path
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -21,6 +23,19 @@ class SnapshotTests(unittest.TestCase):
 
     def verify(self, root):
         return subprocess.run(["ruby", str(root / "script/verify_avid_snapshot.rb")], capture_output=True, text=True)
+
+    def test_archive_and_swift_dependency_pins_match_the_export(self):
+        vendor = ROOT / "vendor"
+        manifest = json.loads((vendor / "AVID_CORE_TRANSCRIPTION_SOURCE_MANIFEST.json").read_bytes())
+        with tarfile.open(vendor / manifest["source_bundle"]) as archive:
+            expected = ["avid-core-transcription/" + entry["path"] for entry in manifest["files"]]
+            self.assertEqual(archive.getnames(), expected)
+            for member in archive:
+                self.assertTrue(member.isfile())
+                self.assertEqual(archive.extractfile(member).read(), (vendor / member.name).read_bytes())
+        shared = vendor / "avid-core-transcription/apple/AVIDTranscriptionEngines/Package.resolved"
+        local = ROOT / "helpers/avid_transcriber/Package.resolved"
+        self.assertEqual(json.loads(shared.read_bytes())["pins"], json.loads(local.read_bytes())["pins"])
 
     def test_unmanifested_swift_and_resources_cannot_enter_an_authenticated_build(self):
         with self.snapshot() as (root, source):

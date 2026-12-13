@@ -107,6 +107,9 @@ def verify_package(path, version, target):
         if header[:4] != b"\x7fELF" or header[8:11] != b"AI\x02":
             raise ValueError(f"{path.name}: not a type 2 AppImage")
     else:
+        if target.startswith("macos-"):
+            from verify_macos_qualification import preflight_zip
+            preflight_zip(path)
         with zipfile.ZipFile(path) as archive:
             if not archive.namelist() or archive.testzip():
                 raise ValueError(f"{path.name}: invalid ZIP")
@@ -150,6 +153,31 @@ def verify_package(path, version, target):
                 return verify_linked_archive(archive, metadata_prefix, library_path, version, target)
 
 
+def verify_sealed_application(path, archive, report):
+    """An embedded Mac report must be sealed by the expected Apple team."""
+    from verify_macos_qualification import TEAM, code_hash, extract, verify_extracted_app
+    if not re.fullmatch('[0-9a-f]{64}', str(report.get('tested_application_sha256', ''))):
+        raise ValueError('Missing tested application identity')
+    with tempfile.TemporaryDirectory(prefix='encap-signed-host-') as directory:
+        root = Path(directory)
+        extract(path, root / 'package')
+        app = root / 'package/EnCap.app'
+        binary = app / 'Contents/MacOS/EnCap'
+        evidence = app / 'Contents/Resources/transcription-qualification.json'
+        # codesign must see the same metadata, libraries and host bytes as
+        # the ZIP reader, including the complete signed runtime inventory.
+        verify_extracted_app(archive, app)
+        for item in (binary, evidence):
+            if item.is_symlink() or not item.is_file():
+                raise ValueError('Extracted application identity differs from ZIP')
+        requirement = ('=anchor apple generic and identifier "com.tlolabs.encap" and '
+                       'certificate leaf[subject.OU] = "' + TEAM + '" and '
+                       'certificate leaf[field.1.2.840.113635.100.6.1.13] exists')
+        subprocess.run(['codesign', '--verify', '--deep', '--strict', '-R', requirement, str(app)], check=True)
+        if code_hash(binary, root) != report.get('application_code_sha256'):
+            raise ValueError('Transcription qualification belongs to another application binary')
+
+
 def verify_transcription_qualification(path, target):
     """Only a functionally verified target may publish after backend replacement.
 
@@ -164,7 +192,7 @@ def verify_transcription_qualification(path, target):
         if report_path not in archive.namelist():
             raise ValueError("Missing packaged transcription qualification; do not publish an unverified target")
         report = json.loads(archive.read(report_path))
-        if report.get("schema") != 1 or report.get("status") != "passed":
+        if report.get("schema") not in (1, 2) or report.get("status") != "passed":
             raise ValueError("Packaged shared transcription is not verified on this target: " + str(report.get("reason", report.get("error", report.get("status")))))
         if report.get("target") != target:
             raise ValueError("Transcription qualification belongs to another target")
@@ -173,7 +201,11 @@ def verify_transcription_qualification(path, target):
         linked = linked_metadata in archive.namelist()
         executable_name = binary_prefix + ('EnCap' if linked else 'encap-engine') + ('.exe' if target.startswith('windows-') else '')
         identity_key = 'application_sha256' if linked else 'engine_sha256'
-        if hashlib.sha256(archive.read(executable_name)).hexdigest() != report.get(identity_key):
+        if report['schema'] == 2:
+            if not (linked and prefix):
+                raise ValueError('Sealed transcription reports require a linked macOS app')
+            verify_sealed_application(path, archive, report)
+        elif hashlib.sha256(archive.read(executable_name)).hexdigest() != report.get(identity_key):
             raise ValueError('Transcription qualification belongs to another application binary')
         files = report.get("runtime_files", {})
         helper_name = ('Frameworks/EnCAPTranscription.framework/Versions/A/EnCAPTranscription' if prefix else 'EnCAPTranscription/libEnCAPTranscription.dylib') if linked else ('MacOS/avid-transcriber' if prefix else 'avid-transcriber')
@@ -417,9 +449,9 @@ def prepare_distribution_record(path, version, target, sha):
         "corresponding_sources": {
             "encap_source_commit": sha,
             "miniaudio": {
-                "upstream_version": "0.11.23",
-                "pristine_sha256": "7e4f3f13c8fe66df2080ac3dd12a89193e3c2463cb7f067c798abd7331cd8ee6",
-                "vendored_sha256": "e5cb323cec7932d068a225d7c84f8b895caa7027b6b052fe0085e825c323a730",
+                "upstream_version": "0.11.26",
+                "pristine_sha256": "6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e",
+                "vendored_sha256": "9764a730cdf1c4486ddb70b4d43224afcba257f022323630460b6b61977a39f0",
                 "local_patches": "Overflow hardening in sample/frame allocation and buffer parsing"
             }
         }

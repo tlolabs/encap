@@ -2,9 +2,9 @@
 /// aligned with Package.swift/Package.resolved; no host/runtime lookup is needed.
 enum EngineProvenance {
     static let whisperKit = ["argmax-oss-swift": "9f99b5cb6a907730543823ad271b82532782a899"]
-    static let fluidAudio = ["fluidaudio": "ee78635d23d52379117554ba72358b65a0612447"]
+    static let fluidAudio = ["fluidaudio": "a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb"]
     static let qwen = [
-        "mlx-audio-swift": "df2a2546705f50ca267037702a34cd63aa6e35a6",
-        "mlx-swift": "7ede4fd6d05f63305c1c0ebf4f8c1909a637c574",
+        "mlx-audio-swift": "ea001a1087a813abd1d73d7267fb9f807bddb319",
+        "mlx-swift": "4838dd67987ffb10bfa75005cdf5f8766171d3e8",
     ]
 }

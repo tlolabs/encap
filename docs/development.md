@@ -53,8 +53,8 @@ The three mode crates are siblings. Do not add dependencies between them. Video
 media behavior belongs in `avid-core`; unrelated Audio/Transcript process behavior
 remains in `encap-ffmpeg`. Whole-project data and archive persistence stay in `encap-core`.
 
-Cargo consumes AVID Core `v0.3.2` from Git, pinned to immutable revision
-`8296a9e623c6924c12e456b5fe9e7c10b59dfbde`. No sibling source checkout is
+Cargo consumes AVID Core `v0.4.7` from Git, pinned to immutable revision
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. No sibling source checkout is
 required. EnCAP acquires and packages the matched, attestation-verified Core runtime.
 Library updates do not silently change the independently pinned runtime release.
 The exact Core version, revision and Cargo source are available from `encap-engine build-info`.
@@ -110,7 +110,7 @@ record for manual recovery, and never overwrites a known-good project file.
 
 This is the canonical build-and-launch path used by the Codex Run action. It
 builds the Xcode SwiftUI target for the host architecture, the release Rust
-engine, the Core-built FFmpeg/ffprobe 9.0.1 pair, the AVID transcription helper
+library with FFmpeg 9.1, the Core-built FFmpeg/ffprobe 9.0.1 pair, the linked AVID transcription framework
 on supported Apple-silicon hosts, and Sparkle. It stages `dist/EnCap.app`, validates its tools and bundle,
 ad-hoc signs it, launches it, and confirms that the process remains alive.
 
@@ -118,9 +118,9 @@ The local Sparkle verification key belongs in `.encap-update-public-key` at the
 repository root (ignored by Git). CI writes the same file from
 `ENCAP_UPDATE_PUBLIC_KEY`. The old `src/encap` Python package path is no longer used.
 
-The deployment target is macOS 13. The CI matrix builds both Intel and Apple
-silicon artifacts. Packaging uses `--package` to create an architecture-labeled
-ZIP.
+The deployment target is macOS 13. Build each Mac architecture locally.
+Use `--build-development` for a local test bundle. The `--package` path
+requires a qualified linked runtime before signing and notarization.
 
 To cross-build Intel on Apple silicon, install the `x86_64-apple-darwin`
 Rust target and Rosetta, and provide the pinned Core Intel runtime artifact. The build verifies its provenance and checksums:
@@ -157,7 +157,7 @@ Gatekeeper acceptance, and recreates the ZIP containing the stapled app.
 ## Shared Windows/Linux and internal macOS frontend
 
 Use Qt 6.4+ Core, Gui and Widgets with CMake 3.20+ and a C++17 compiler.
-Windows CI installs Qt 6.10.3 for MSVC 2022; native Windows builds need the
+Windows CI installs Qt 6.12.1 for MSVC 2022; native Windows builds need the
 matching Visual Studio C++ workload and Windows SDK for SMTC. Linux needs
 GLib/GIO development files and the X11/fontconfig runtime libraries. The
 distributed package includes its required Qt libraries and plugins.

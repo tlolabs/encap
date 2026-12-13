@@ -120,6 +120,7 @@ public actor ModelStore {
         try ensureDirectory(parent, under: rootDirectory)
         let staging = parent.appendingPathComponent(".\(model.installationID).partial", isDirectory: true)
         try ensureDirectory(staging, under: rootDirectory)
+        try excludeManagedCacheFromBackup(staging)
         var completed: Int64 = 0
         for artifact in model.artifacts {
             try Task.checkCancellation()
@@ -151,11 +152,10 @@ public actor ModelStore {
             progress?(ModelDownloadProgress(modelID: id, artifactPath: artifact.path,
                 completedBytes: completed, totalBytes: model.downloadSizeBytes, phase: .verifying))
         }
-        try Task.checkCancellation()
-        try FileManager.default.moveItem(at: staging, to: final)
+        let installation = try publish(model, from: staging, to: final)
         progress?(ModelDownloadProgress(modelID: id, artifactPath: nil,
             completedBytes: model.downloadSizeBytes, totalBytes: model.downloadSizeBytes, phase: .complete))
-        return try installed(model, at: final)
+        return installation
     }
 
     /// Provision a manually supplied folder without network requests. Copy only catalog-listed
@@ -184,6 +184,7 @@ public actor ModelStore {
         let staging = parent.appendingPathComponent(".avid-import-\(UUID().uuidString)", isDirectory: true)
         try ensureDirectory(staging, under: rootDirectory)
         defer { try? FileManager.default.removeItem(at: staging) }
+        try excludeManagedCacheFromBackup(staging)
         for artifact in model.artifacts {
             try Task.checkCancellation()
             let target = staging.appendingPathComponent(artifact.path)
@@ -192,9 +193,7 @@ public actor ModelStore {
         }
         // Recheck copied bytes before publishing (including changes during an external copy).
         try verify(model, at: staging, progress: progress)
-        try Task.checkCancellation()
-        try FileManager.default.moveItem(at: staging, to: final)
-        return try installed(model, at: final)
+        return try publish(model, from: staging, to: final)
     }
 
     /// Removes this model's completed revisions and partial downloads, never a caller's import source.
@@ -223,6 +222,13 @@ public actor ModelStore {
             .appendingPathComponent(model.installationID, isDirectory: true)
     }
 
+    private func publish(_ model: ModelDescriptor, from staging: URL, to final: URL) throws -> InstalledModel {
+        _ = try installed(model, at: staging)
+        try Task.checkCancellation()
+        try FileManager.default.moveItem(at: staging, to: final)
+        return try installed(model, at: final)
+    }
+
     private func installed(_ model: ModelDescriptor, at directory: URL) throws -> InstalledModel {
         let modelDirectory = model.modelSubdirectory == "." ? directory : directory.appendingPathComponent(model.modelSubdirectory)
         try rejectSymlinks(modelDirectory, under: directory)
@@ -230,7 +236,21 @@ public actor ModelStore {
         guard FileManager.default.fileExists(atPath: modelDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw ModelStoreError.missingArtifact(modelDirectory.path)
         }
+        // Cover pre-existing installations and restore the flag if publication reset it.
+        try excludeManagedCacheFromBackup(directory)
         return InstalledModel(descriptor: model, directory: modelDirectory)
+    }
+
+    /// Only the store's cache copies are replaceable. Leave the caller's root and import source alone.
+    private func excludeManagedCacheFromBackup(_ directory: URL) throws {
+        #if os(iOS)
+        try rejectSymlinks(directory, under: rootDirectory)
+        var cache = directory
+        guard try cache.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup != true else { return }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try cache.setResourceValues(values)
+        #endif
     }
 
     private func verifyForScopedUse(_ model: ModelDescriptor, at directory: URL,

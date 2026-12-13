@@ -2,7 +2,7 @@
   "schema": 1,
   "component": "tlo-updater",
   "version": "0.1.0",
-  "source": "ATIV standalone component working snapshot, synchronized 2026-09-30",
+  "source": "ATIV standalone component snapshot from 2026-09-30 with EnCAP dependency and digest API updates on 2026-12-13",
   "snapshot": "updater/SNAPSHOT.json",
   "published_revision": null,
   "policy": "Independent identical vendored source; no dependency on ATIV or AVID Core. Replace with immutable standalone release after publication."

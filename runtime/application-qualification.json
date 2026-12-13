@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "tlolabs/encap",
-  "version": "2.0.15",
-  "tag": "v2.0.15",
+  "version": "2.0.16",
+  "tag": "v2.0.16",
   "application_revision": null,
   "publication_policy": "per_target_verified",
   "targets": {

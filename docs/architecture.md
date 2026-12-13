@@ -14,7 +14,7 @@ Qt Widgets (Windows/Linux) ----------> libencap_app
                                        |-- encap-audio: peer Audio workflow
                                        |     `-- existing subprocess export [Core gap]
                                        |-- encap-video: peer Video workflow
-                                       |     `-- linked avid-core 0.4.0
+                                       |     `-- linked avid-core 0.4.7
                                        `-- encap-transcript: peer Transcript workflow
                                              |-- linked Core Rust subtitle contracts
                                              |-- optional portable tiny.en recognition
@@ -56,8 +56,8 @@ place. Projects and export destinations are not partially changed on failure.
 
 ## Linked media and explicit compatibility paths
 
-The immutable Rust Core pin is `0.4.0` at
-`dd112d497b68df6786f49a71b3611f7f32f090e9`. The separately vendored Swift packages
+The immutable Rust Core pin is `0.4.7` at
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. The separately vendored Swift packages
 and manifest are refreshed from that same source snapshot. Reproducible builds
 resolve immutable source and target-specific linked SDKs; they do not depend on
 an adjacent Core checkout, developer PATH or arbitrary system FFmpeg libraries.

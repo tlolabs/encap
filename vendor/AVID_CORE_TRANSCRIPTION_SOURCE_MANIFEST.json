@@ -2,16 +2,16 @@
   "schema_version": 1,
   "scope": "Apple transcription components, catalog tooling, documentation, repository policy and license at the published AVID Core source revision; not the complete Rust repository or model weights",
   "repository": "https://github.com/tlolabs/avid-core",
-  "source_tag": "v0.4.0",
-  "source_commit": "dd112d497b68df6786f49a71b3611f7f32f090e9",
+  "source_tag": "v0.4.7",
+  "source_commit": "385b976ef9a7441ac88512b8d490933dd820ddf6",
   "source_acquisition": "Unmodified files exported from immutable Git commit objects; this manifest does not assert an independent audit of the export",
   "source_bundle": "AVID_CORE_TRANSCRIPTION_SOURCE.tar.gz",
-  "source_bundle_sha256": "76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3",
+  "source_bundle_sha256": "4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a",
   "files": [
     {
       "path": "AGENTS.md",
-      "sha256": "2ce09da9c71c0b4d9f26249345392d7e63e4c6a6dfa80a512e130a70a392c16a",
-      "size_bytes": 4445,
+      "sha256": "b3bd9050f55476c3d0b5c347976025302349ae58563ecdb28071754175c33573",
+      "size_bytes": 6556,
       "mode": 420
     },
     {
@@ -22,8 +22,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "66bdd6b4971ead297fd7f11ed870ad8f2a941fd0e43750426aece554906bedaa",
-      "size_bytes": 7858,
+      "sha256": "8b5d796a646d07310788c742e64fc96fb59907e92275f9a3afde8f3b563faaaf",
+      "size_bytes": 8473,
       "mode": 420
     },
     {
@@ -46,8 +46,8 @@
     },
     {
       "path": "apple/AVIDTranscription/Sources/AVIDTranscription/Captioning.swift",
-      "sha256": "18ac4edc046743af35faf85f7fbbf2ad528d913e6963aef999bad007c234ca30",
-      "size_bytes": 11002,
+      "sha256": "32f84bf97a83605f7f0fd5327557a803ee864c4159d878bdad77c90ba9cf37ae",
+      "size_bytes": 10844,
       "mode": 420
     },
     {
@@ -64,8 +64,8 @@
     },
     {
       "path": "apple/AVIDTranscription/Sources/AVIDTranscription/ModelStore.swift",
-      "sha256": "dd884977fc531da3ba5968f7faf9b704a2bc7331aa8f5398896b31cc93d0d214",
-      "size_bytes": 18622,
+      "sha256": "6dc5bdf44a753b7f269b7cadec9b9b2bc25729fc81babd6544a0c5364dd32142",
+      "size_bytes": 19602,
       "mode": 420
     },
     {
@@ -81,6 +81,12 @@
       "mode": 420
     },
     {
+      "path": "apple/AVIDTranscription/Sources/AVIDTranscription/Resources/PrivacyInfo.xcprivacy",
+      "sha256": "ca5cfb09ea729369103532f2fdd86b9236197141001cf81bfb3f64e937a9b63c",
+      "size_bytes": 682,
+      "mode": 420
+    },
+    {
       "path": "apple/AVIDTranscription/Sources/AVIDTranscription/Resources/models.json",
       "sha256": "99e463edfce532caa3c3ed7c82e9721a8e1119d830e014c1fd5220228156eca4",
       "size_bytes": 34071,
@@ -88,14 +94,26 @@
     },
     {
       "path": "apple/AVIDTranscription/Sources/AVIDTranscription/Transcript.swift",
-      "sha256": "b39df1da6637802d32f801dfa0ccf74c0dd9a6c2e92f02def7dec5291dbf8099",
-      "size_bytes": 9431,
+      "sha256": "4a39a1368633d6f90a0c7b0bdb398643cf695dcd90bcab13acfaa2d74e62cbb6",
+      "size_bytes": 9745,
       "mode": 420
     },
     {
       "path": "apple/AVIDTranscription/Sources/avid-transcription/Command.swift",
       "sha256": "c949991aeb49a21a6e3e6e4efd2a5ce3895e209361f3267836cf61e82a2178a8",
       "size_bytes": 5539,
+      "mode": 420
+    },
+    {
+      "path": "apple/AVIDTranscription/Tests/AVIDTranscriptionTests/CaptionLocaleTests.swift",
+      "sha256": "90c7433289bbb89e71163699813cefa61fb1b39fde0296c72eafe18f218867a6",
+      "size_bytes": 1298,
+      "mode": 420
+    },
+    {
+      "path": "apple/AVIDTranscription/Tests/AVIDTranscriptionTests/CaptionWhitespaceParityTests.swift",
+      "sha256": "76e8f2600726eb4df671d5dbcb21b44df9f384a3cfae8cb48978a1488f89df9c",
+      "size_bytes": 2915,
       "mode": 420
     },
     {
@@ -112,8 +130,8 @@
     },
     {
       "path": "apple/AVIDTranscription/Tests/AVIDTranscriptionTests/ModelStoreTests.swift",
-      "sha256": "d3fc7c12ed181a524778f45c2e32b0f525ecbdade0124367cb0aad5b12cec39d",
-      "size_bytes": 26918,
+      "sha256": "538202980430f4f51e0202e132ca10117c0f80bd9dd11aa614b6945b6edd87e8",
+      "size_bytes": 31077,
       "mode": 420
     },
     {
@@ -136,13 +154,13 @@
     },
     {
       "path": "apple/AVIDTranscriptionEngines/Package.resolved",
-      "sha256": "ba45f4a275ad192db881194371ac6a007eb0fc591d4c56f6ebc09c676d54e21e",
-      "size_bytes": 4134,
+      "sha256": "218269207f0b7ff64c11f9eef3fd95e59edc726875e04e3d5e8b2ae8553ee0c1",
+      "size_bytes": 4133,
       "mode": 420
     },
     {
       "path": "apple/AVIDTranscriptionEngines/Package.swift",
-      "sha256": "1993f266eb317cef6d7762a7d41ceca2d297271fea253c7b5f6d4b4c12bebeda",
+      "sha256": "cf6262919c741c206459c9b0415307883f787622954d005f10045647d01589c5",
       "size_bytes": 1655,
       "mode": 420
     },
@@ -154,7 +172,7 @@
     },
     {
       "path": "apple/AVIDTranscriptionEngines/Sources/AVIDTranscriptionEngines/EngineProvenance.swift",
-      "sha256": "40b2c1c4383d9f81b7dc67367593347a9e74545a2355780aa7680447e7d9fef7",
+      "sha256": "bdb125e9bd80bc1a1638f5c0fc2d5484ed2744f669c959c43e9828ba258cb080",
       "size_bytes": 536,
       "mode": 420
     },

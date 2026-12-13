@@ -131,13 +131,13 @@ final class ModelStoreTests: XCTestCase {
         return directory
     }
 
-    private func catalogObject() -> [String: Any] {
+    private func catalogObject(modelSubdirectory: String = ".") -> [String: Any] {
         let digest = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
         return [
             "schemaVersion": 1, "defaultModelID": modelID,
             "models": [[
                 "id": modelID, "displayName": "Fixture", "engine": "whisperKit", "role": "recognizer",
-                "repository": "tests/fixture", "revision": revision, "modelSubdirectory": ".",
+                "repository": "tests/fixture", "revision": revision, "modelSubdirectory": modelSubdirectory,
                 "recognitionLanguages": ["en"], "timingLanguages": ["en"],
                 "license": ["identifier": "MIT", "notice": "Fixture license", "url": "https://example.com/license"],
                 "artifacts": [["path": "weights.bin", "repositoryPath": "weights.bin", "sizeBytes": payload.count, "sha256": digest]],
@@ -147,6 +147,81 @@ final class ModelStoreTests: XCTestCase {
 
     private func catalog() throws -> ModelCatalog {
         try ModelCatalog(data: JSONSerialization.data(withJSONObject: catalogObject()))
+    }
+
+    func testBundledPrivacyManifestCoversCacheAndUserSelectedImports() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        let manifest = try XCTUnwrap(plist as? [String: Any])
+        XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, false)
+        let categories = try XCTUnwrap(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        let metadata = try XCTUnwrap(categories.first {
+            $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryFileTimestamp"
+        })
+        let reasons = try XCTUnwrap(metadata["NSPrivacyAccessedAPITypeReasons"] as? [String])
+        XCTAssertEqual(Set(reasons), ["C617.1", "3B52.1"])
+    }
+
+    #if os(iOS)
+    func testOnlyManagedPartialAndInstalledModelCopiesAreExcludedFromBackup() async throws {
+        func excluded(_ directory: URL) throws -> Bool {
+            try URL(fileURLWithPath: directory.path).resourceValues(forKeys: [.isExcludedFromBackupKey])
+                .isExcludedFromBackup == true
+        }
+        let root = try temporaryDirectory()
+        let source = try temporaryDirectory()
+        try payload.write(to: source.appendingPathComponent("weights.bin"))
+        let rootFlag = try excluded(root)
+        let sourceFlag = try excluded(source)
+        let transport = FixtureDownloadTransport(payload: payload, behavior: .interruptOnce)
+        let store = try ModelStore(catalog: catalog(), rootDirectory: root, transport: transport)
+        do {
+            _ = try await store.install(id: modelID)
+            XCTFail("Expected the fixture to interrupt the transfer")
+        } catch let error as URLError where error.code == .networkConnectionLost { }
+        let installationID = try catalog().model(id: modelID).installationID
+        let partial = root.appendingPathComponent(modelID).appendingPathComponent(".\(installationID).partial")
+        XCTAssertTrue(try excluded(partial))
+        var installed = try await store.install(id: modelID).directory
+        XCTAssertTrue(try excluded(installed))
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = false
+        try installed.setResourceValues(values)
+        XCTAssertFalse(try excluded(installed))
+        _ = try await store.withInstalledModel(id: modelID) { _ in true }
+        XCTAssertTrue(try excluded(installed))
+        try await store.remove(id: modelID)
+        let imported = try await store.importModel(id: modelID, from: source)
+        XCTAssertTrue(try excluded(imported.directory))
+        XCTAssertEqual(try excluded(root), rootFlag)
+        XCTAssertEqual(try excluded(source), sourceFlag)
+    }
+    #endif
+
+    func testMissingModelSubdirectoryNeverPublishes() async throws {
+        let root = try temporaryDirectory()
+        let source = try temporaryDirectory()
+        try payload.write(to: source.appendingPathComponent("weights.bin"))
+        let catalog = try ModelCatalog(data: JSONSerialization.data(
+            withJSONObject: catalogObject(modelSubdirectory: "missing")
+        ))
+        let store = try ModelStore(catalog: catalog, rootDirectory: root,
+                                   transport: FixtureDownloadTransport(payload: payload))
+
+        do {
+            _ = try await store.install(id: modelID)
+            XCTFail("A download with a missing model subdirectory must fail")
+        } catch ModelStoreError.missingArtifact { }
+        let presentAfterDownload = try await store.isPresent(id: modelID)
+        XCTAssertFalse(presentAfterDownload)
+
+        let importStore = try ModelStore(catalog: catalog, rootDirectory: temporaryDirectory())
+        do {
+            _ = try await importStore.importModel(id: modelID, from: source)
+            XCTFail("An import with a missing model subdirectory must fail")
+        } catch ModelStoreError.missingArtifact { }
+        let presentAfterImport = try await importStore.isPresent(id: modelID)
+        XCTAssertFalse(presentAfterImport)
     }
 
     func testCorruptDownloadNeverPublishesOrRemainsResumable() async throws {

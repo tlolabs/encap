@@ -68,6 +68,10 @@ public struct TranscriptWord: Codable, Equatable, Sendable {
         self.timingMethod = startSeconds == nil ? nil : (timingMethod ?? .recognizer)
     }
 
+    var hasVisibleText: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private enum CodingKeys: String, CodingKey {
         case text, startSeconds, endSeconds, confidence, timingMethod
     }
@@ -162,12 +166,15 @@ public struct Transcript: Codable, Equatable, Sendable {
         }
     }
 
+    /// Every visible word needs timing, and every segment with visible text needs a visible word.
     public var hasCompleteWordTiming: Bool {
         segments.allSatisfy { segment in
-            if segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-            return !segment.words.isEmpty && segment.words.allSatisfy {
-                $0.startSeconds != nil && $0.endSeconds != nil
+            var hasVisibleWord = false
+            for word in segment.words where word.hasVisibleText {
+                guard word.startSeconds != nil, word.endSeconds != nil else { return false }
+                hasVisibleWord = true
             }
+            return hasVisibleWord || segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
 

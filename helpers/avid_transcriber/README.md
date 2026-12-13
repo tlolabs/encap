@@ -6,15 +6,15 @@ through [ABI 1](../../include/encap_transcription.h); it never launches the clie
 The shared model catalog, download, verification, recognition, alignment and
 caption behavior remain in the unmodified Core Swift packages.
 
-The adapter and both upstream packages identify immutable Core `v0.4.0`, commit
-`dd112d497b68df6786f49a71b3611f7f32f090e9`. Run
+The adapter and both upstream packages identify immutable Core `v0.4.7`, commit
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. Run
 `ruby script/verify_avid_snapshot.rb`; the source archive, file manifest,
 `TranscriptWire.swift` source identity and frozen SwiftPM resolution move together.
 The complete source is vendored, so a sibling checkout is unnecessary.
 
 `script/build_avid_transcriber.sh DESTINATION` builds the dynamic product with
 Swift 6.3+, Xcode and the installed Metal toolchain. It stages a versioned framework, SwiftPM
-catalog/SDK/Metal resources, resolved SDK licenses and checksummed receipt, then
+catalog, privacy manifest, SDK and Metal resources, resolved SDK licenses and checksummed receipt, then
 loads the relocated module with an empty PATH for a catalog smoke. The smoke
 neither downloads a model nor qualifies actual inference. A copied dylib without
 its resources is incomplete.

@@ -13,6 +13,7 @@ portable-whisper = ["avid-transcription/whisper"]
 [dependencies]
 directories.workspace = true
 avid-core.workspace = true
+hex.workspace = true
 sha2.workspace = true
 encap-core = { path = "../encap-core" }
 encap-ffmpeg = { path = "../encap-ffmpeg" }
@@ -22,4 +23,4 @@ tempfile.workspace = true
 uuid.workspace = true
 
 # Text contracts require no media/inference SDK or model installation.
-avid-transcription = { git = "https://github.com/tlolabs/avid-core.git", rev = "dd112d497b68df6786f49a71b3611f7f32f090e9", version = "=0.1.0" }
+avid-transcription = { git = "https://github.com/tlolabs/avid-core.git", rev = "385b976ef9a7441ac88512b8d490933dd820ddf6", version = "=0.1.0" }

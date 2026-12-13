@@ -5,6 +5,8 @@ use std::io::Read;
 const MAX_RECEIPT: u64 = 4 * 1024 * 1024;
 const RECEIPT: &str = "encap-transcription-resources.json";
 const SIGNED: &str = "encap-transcription-signed.json";
+const CORE_RESOURCES: &str =
+    "Resources/AVIDTranscription_AVIDTranscription.bundle/Contents/Resources";
 #[derive(Deserialize)]
 struct Receipt {
     schema: u32,
@@ -73,10 +75,10 @@ fn hash(path: &Path, maximum: u64) -> Result<String> {
         }
         digest.update(&buffer[..n]);
     }
-    Ok(format!("{:x}", digest.finalize()))
+    Ok(hex::encode(digest.finalize()))
 }
 fn digest(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex::encode(Sha256::digest(bytes))
 }
 fn relative(root: &Path, name: &str) -> Result<PathBuf> {
     if name.is_empty()
@@ -202,11 +204,11 @@ pub(super) fn verify(library: &Path) -> Result<()> {
         || receipt.minimum_macos != "14.0"
         || receipt.abi_version != 1
         || receipt.schema_version != 1
-        || receipt.source_commit != "dd112d497b68df6786f49a71b3611f7f32f090e9"
+        || receipt.source_commit != "385b976ef9a7441ac88512b8d490933dd820ddf6"
         || receipt.snapshot_sha256
-            != "76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3"
+            != "4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a"
         || receipt.source_manifest_sha256
-            != "7dcb2311c335a8b06fb91e160ee8441337a02ddb17b8b03fb14c1f3a0f110a27"
+            != "407c34ddc5275d38dca6b931c589fd60a175818eaf6d853a34e91f43941e989b"
         || receipt.files.is_empty()
         || receipt.files.len() > 10000
     {
@@ -249,15 +251,15 @@ pub(super) fn verify(library: &Path) -> Result<()> {
         || !receipt
             .library_code_sha256
             .contains_key("EnCAPTranscription")
-        || !expected.keys().any(|p| {
-            p.starts_with("Resources/AVIDTranscription_AVIDTranscription.bundle/")
-                && p.ends_with("/models.json")
-        })
+        || !expected.contains_key(&format!("{CORE_RESOURCES}/models.json"))
+        || !expected.contains_key(&format!("{CORE_RESOURCES}/PrivacyInfo.xcprivacy"))
         || !expected
             .keys()
             .any(|p| p.starts_with("Resources/mlx-swift_Cmlx.bundle/") && p.ends_with(".metallib"))
     {
-        return Err(fail("critical catalog, Metal or library inventory missing"));
+        return Err(fail(
+            "critical catalog, privacy manifest, Metal or library inventory missing",
+        ));
     }
     for (name, (sha, size)) in &expected {
         total = total
@@ -306,6 +308,7 @@ mod tests {
         let paths = [
             "EnCAPTranscription",
             "Resources/AVIDTranscription_AVIDTranscription.bundle/Contents/Resources/models.json",
+            "Resources/AVIDTranscription_AVIDTranscription.bundle/Contents/Resources/PrivacyInfo.xcprivacy",
             "Resources/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib",
         ];
         let files: Vec<_> = paths
@@ -318,8 +321,8 @@ mod tests {
             })
             .collect();
         let value = serde_json::json!({"schema":1,"layout":"macos-versioned-framework-v1","scope":"encap_linked_transcription_staging","platform":"macos-arm64","minimum_macos":"14.0","abi_version":1,"schema_version":1,
-            "source_commit":"dd112d497b68df6786f49a71b3611f7f32f090e9","snapshot_sha256":"76f517ddfcf14067ac52c0f84b61b4f3bb7dd11917df30de94385dc0d15428a3",
-            "source_manifest_sha256":"7dcb2311c335a8b06fb91e160ee8441337a02ddb17b8b03fb14c1f3a0f110a27","library_code_sha256":{"EnCAPTranscription":"c".repeat(64)},"files":files});
+            "source_commit":"385b976ef9a7441ac88512b8d490933dd820ddf6","snapshot_sha256":"4d4b7c2a86e850986d9e92130b3a7352848795926c9353cf76c6d11333677c4a",
+            "source_manifest_sha256":"407c34ddc5275d38dca6b931c589fd60a175818eaf6d853a34e91f43941e989b","library_code_sha256":{"EnCAPTranscription":"c".repeat(64)},"files":files});
         fs::write(metadata.join(RECEIPT), serde_json::to_vec(&value).unwrap()).unwrap();
         root.join(paths[0])
     }

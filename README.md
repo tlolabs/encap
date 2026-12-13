@@ -4,10 +4,11 @@
 > hosts now use the shared EnCAP application library; chaptered Audio export and
 > Qt fallback PCM decoding still require upstream Core APIs. See the
 > [migration/status matrix](docs/linked-migration.md) before using older build or
-> executable-runtime instructions below.
+> executable-runtime instructions below. See the [2.0.16 source release](docs/releases/2.0.16.md)
+> and [Apple distribution assessment](docs/apple-store-readiness.md).
 
 [![Latest release](https://img.shields.io/github/v/release/tlolabs/encap?display_name=tag)](https://github.com/tlolabs/encap/releases/latest)
-[![Native builds](https://github.com/tlolabs/encap/actions/workflows/build-platforms.yml/badge.svg)](https://github.com/tlolabs/encap/actions/workflows/build-platforms.yml)
+[![Native builds](https://github.com/tlolabs/encap/actions/workflows/weekly-release-smoke.yml/badge.svg)](https://github.com/tlolabs/encap/actions/workflows/weekly-release-smoke.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 EnCap 2.0 turns a naturally ordered folder of recordings into audio, transcript,
@@ -33,9 +34,9 @@ EnCap has three peer application modes over one shared project format:
 
 The modes are separate Rust crates—`encap-audio`, `encap-transcript`, and
 `encap-video`—so no workflow owns another. All use `encap-core` for the project model
-and persistence. Audio uses `encap-ffmpeg` for export; Transcript delegates to Core’s Swift
-packages through a JSON sidecar, and Video delegates to the pinned Rust Core. A small
-JSON process boundary in `encap-engine` keeps the native SwiftUI application and shared Qt Widgets Windows/Linux application thin and crash-isolated. See
+and persistence. Both desktop interfaces call the linked `encap-app` library.
+Audio uses `encap-ffmpeg` for export. Transcript delegates to Core’s Swift
+packages on supported Macs, and Video delegates to the pinned Rust Core. See
 [`docs/architecture.md`](docs/architecture.md).
 Video's timing, encoder selection, and composition rules are documented in
 [`docs/video-mode.md`](docs/video-mode.md).
@@ -122,13 +123,14 @@ not a claim of six-platform transcription parity. See the
 ## Build from source
 
 The shared engine needs the Rust toolchain pinned by `rust-toolchain.toml`.
-Cargo fetches AVID Core `v0.3.3` at immutable commit
-`8e27a86ec106028d93130de35a35c0eeda7a9ce3`. EnCAP consumes the matched FFmpeg/ffprobe 9.0.1 runtime built and validated by
-AVID Core. Target-scoped published runtime and corresponding-source artifacts are pinned
+Cargo fetches AVID Core `v0.4.7` at immutable commit
+`385b976ef9a7441ac88512b8d490933dd820ddf6`. The linked SDK uses FFmpeg 9.1
+and requires CMake 4.5.1 for x265. Audio export and Qt fallback playback
+still use the independently verified FFmpeg/ffprobe 9.0.1 executables. Target-scoped published runtime and corresponding-source artifacts are pinned
 in `runtime/platform-runtimes.json`; `runtime/core-runtime.json` retains the
 explicit legacy release pin. Acquisition verifies the Core provider attestation,
 manifest, provenance, and pinned artifact bytes.
-EnCAP no longer compiles FFmpeg or owns its recipe. Build-time acquisition needs
+AVID Core owns both media recipes. Build-time acquisition needs
 Python 3.12+, authenticated GitHub CLI, and network access; packaged tools run
 offline.
 See the [Core runtime packaging guide](docs/ffmpeg-source-runtime.md).
@@ -145,8 +147,8 @@ On macOS, the project run action and the shell use the same entrypoint:
 ```
 
 Useful modes are `--verify`, `--debug`, `--logs`, `--telemetry`, and
-`--package`. The script builds the release Rust engine, native SwiftUI app and
-the AVID transcription sidecar on supported hosts, then bundles the Core-built FFmpeg/ffprobe pair
+`--build-development`. The script builds the Rust library, native SwiftUI app
+and linked AVID transcription framework on supported hosts, then bundles the Core-built FFmpeg/ffprobe pair
 at `dist/EnCap.app`. All modes use this verified pair with no production PATH
 fallback. Clean qualification uses the same normal application and packaging path.
 

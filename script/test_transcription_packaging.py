@@ -2,6 +2,7 @@
 """Offline diagnostics for resource staging and honest qualification results."""
 import json
 from pathlib import Path
+import plistlib
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +12,8 @@ import stage_avid_transcriber
 
 
 class StagingTests(unittest.TestCase):
+    core = Path("AVIDTranscription_AVIDTranscription.bundle/Contents/Resources")
+
     def setUp(self):
         code = patch.object(stage_avid_transcriber, "code_identity", return_value="c" * 64)
         code.start()
@@ -26,9 +29,11 @@ class StagingTests(unittest.TestCase):
         binary.mkdir()
         (binary / "libEnCAPTranscription.dylib").write_bytes(b"test linked library")
         if catalog:
-            resource = binary / "core.bundle"
-            resource.mkdir()
+            resource = binary / self.core
+            resource.mkdir(parents=True)
             (resource / "models.json").write_bytes(b"shared catalog")
+            (resource / "PrivacyInfo.xcprivacy").write_bytes(
+                (stage_avid_transcriber.AVID_RESOURCES / "PrivacyInfo.xcprivacy").read_bytes())
         if metal:
             resource = binary / "mlx.bundle"
             resource.mkdir()
@@ -55,7 +60,9 @@ class StagingTests(unittest.TestCase):
             root = Path(temporary)
             destination = root / "package with spaces/EnCAPTranscription.framework"
             report = stage_avid_transcriber.stage(self.products(root), destination)
-            self.assertEqual((destination / "Versions/A/Resources/core.bundle/models.json").read_bytes(), b"shared catalog")
+            bundle = destination / "Versions/A/Resources" / self.core
+            self.assertEqual((bundle / "models.json").read_bytes(), b"shared catalog")
+            self.assertTrue((bundle / "PrivacyInfo.xcprivacy").is_file())
             self.assertEqual((destination / "Versions/A/Resources/mlx.bundle/default.metallib").read_bytes(), b"compiled Metal")
             self.assertFalse(report["model_weights_bundled"])
             self.assertEqual(json.loads((destination.parent / "EnCAPTranscription-metadata/encap-transcription-resources.json").read_text()), report)
@@ -76,7 +83,7 @@ class StagingTests(unittest.TestCase):
             with patch.object(stage_avid_transcriber,"code_identity",return_value="d"*64):
                 with self.assertRaisesRegex(ValueError,"code differs"):
                     stage_avid_transcriber.bind_signature(destination)
-            (destination/"Versions/A/Resources/core.bundle/models.json").write_bytes(b"changed catalog")
+            (destination / "Versions/A/Resources" / self.core / "models.json").write_bytes(b"changed catalog")
             with self.assertRaisesRegex(ValueError,"resource changed"):
                 stage_avid_transcriber.bind_signature(destination)
 
@@ -103,6 +110,20 @@ class StagingTests(unittest.TestCase):
             root = Path(temporary)
             with self.assertRaisesRegex(ValueError, "Shared AVID catalog resource is missing"):
                 stage_avid_transcriber.stage(self.products(root, catalog=False), root / "EnCAPTranscription.framework")
+
+    def test_missing_or_changed_core_privacy_manifest_is_rejected_before_staging(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = self.products(root)
+            privacy = binary / self.core / "PrivacyInfo.xcprivacy"
+            privacy.rename(binary / "mlx.bundle/PrivacyInfo.xcprivacy")
+            destination = root / "EnCAPTranscription.framework"
+            with self.assertRaisesRegex(ValueError, "AVID privacy manifest"):
+                stage_avid_transcriber.stage(binary, destination)
+            privacy.write_bytes(plistlib.dumps({"NSPrivacyTracking": True}))
+            with self.assertRaisesRegex(ValueError, "AVID privacy manifest"):
+                stage_avid_transcriber.stage(binary, destination)
+            self.assertFalse(destination.exists())
 
     @patch.object(qualify_transcription, "command", return_value={"available": False, "reason": "shared-engine port or explicit owner support-policy decision"})
     def test_absent_helper_records_unavailable_without_claiming_inference(self, command):
